@@ -63,3 +63,49 @@ if (document.querySelector("#resultados")) {
         filtrar(e.target.value);
     });
 }
+
+
+// 4. opciones de navegación según la sesión
+const navCuenta = document.querySelector("#nav-cuenta");
+const menuPrincipal = document.querySelector("#menu");
+
+async function actualizarSesion() {
+    const desdePages = window.location.pathname.includes("/pages/");
+    const ruta = desdePages ? "" : "pages/";
+    const assets = desdePages ? "../" : "";
+
+    try {
+        const respuesta = await fetch(new URL("../api/auth.php", import.meta.url));
+
+        if (respuesta.ok) {
+            navCuenta.insertAdjacentHTML("afterbegin", `
+                <a href="${ruta}profile.html">
+                    <img src="${assets}assets/icons/icon-profile.webp" alt="" width="20" height="20">
+                    Mi cuenta
+                </a>
+            `);
+
+            menuPrincipal.insertAdjacentHTML("beforeend", `
+                <a href="${ruta}favorites.html">
+                    <span aria-hidden="true">♥</span>
+                    Favoritos
+                </a>
+                <a href="${ruta}cart.html">
+                    <img src="${assets}assets/icons/icon-cart.webp" alt="" width="20" height="20">
+                    Carrito
+                </a>
+            `);
+
+        } else {
+            navCuenta.insertAdjacentHTML("afterbegin", `
+                <a href="${ruta}login.html">Iniciar sesión</a>
+                <a href="${ruta}register.html">Registrarse</a>
+            `);
+        }
+
+    } catch (error) {
+        console.error("Error al consultar la sesión:", error);
+    }
+}
+
+actualizarSesion();

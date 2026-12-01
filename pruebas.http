@@ -1,4 +1,4 @@
-@host = http://localhost:8000
+@host = http://localhost/Programacion-Web-2026
 
 ### Listar usuarios (espera 200)
 GET {{host}}/api/usuarios.php
@@ -82,3 +82,33 @@ DELETE {{host}}/api/usuarios.php?id=999
 
 ### Método no permitido (espera 405)
 PATCH {{host}}/api/usuarios.php?id=1
+
+### Listar juegos (espera 200)
+GET {{host}}/api/juegos.php
+
+### Obtener un juego con sus categorías (espera 200)
+GET {{host}}/api/juegos.php?id=1
+
+### Obtener un juego que no existe (espera 404)
+GET {{host}}/api/juegos.php?id=999
+
+### Método no permitido (espera 405)
+DELETE {{host}}/api/juegos.php?id=1
+
+### Buscar juegos por nombre (espera 200, solo Minecraft)
+GET {{host}}/api/juegos.php?buscar=min
+
+### Juegos de una categoría (espera 200, 2 juegos)
+GET {{host}}/api/juegos.php?categoria=3
+
+### Juegos en oferta (espera 200, 3 juegos)
+GET {{host}}/api/juegos.php?ofertas=1
+
+### Listar categorías (espera 200, 8 categorías)
+GET {{host}}/api/categorias.php
+
+### Una categoría (espera 200)
+GET {{host}}/api/categorias.php?id=3
+
+### Una categoría que no existe (espera 404)
+GET {{host}}/api/categorias.php?id=999

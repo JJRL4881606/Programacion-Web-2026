@@ -1,49 +1,59 @@
+
 import { obtenerJuegos } from "./api.js";
-import { guardar, leer } from "./storage.js";
 import {
     mostrarEstado,
     renderCatalogo,
+    actualizarCorazon,
     confirmarQuitarFavorito,
     alertaError,
 } from "./ui.js";
 
 const catalogo = document.querySelector("#catalogo");
+const API_FAVORITOS = "../api/favoritos.php";
 
-let favoritos = leer("favoritos", []);
+let favoritos = [];
 let juegos = [];
-
-// muestra solo los juegos que están en favoritos
-function mostrarFavoritos() {
-    const lista = juegos.filter((juego) => favoritos.indexOf(juego.id) !== -1);
-
-    if (!lista.length) {
-        mostrarEstado("Todavía no tienes favoritos. Marca el corazón de un juego para verlo aquí.");
-        renderCatalogo([], favoritos);
-        return;
-    }
-
-    mostrarEstado("");
-    renderCatalogo(lista, favoritos);
-}
 
 async function cargarFavoritos() {
     mostrarEstado("Cargando favoritos…");
 
     try {
-        const datos = await obtenerJuegos("../data/juegos.json");
+        const respuesta = await fetch(API_FAVORITOS);
 
-        // las imgs del json son relativas a la raiz y esta pagina esta en pages
-        juegos = datos.map((juego) => ({ ...juego, imagen: `../${juego.imagen}` }));
+        if (respuesta.status === 401) {
+            window.location.href = "login.html";
+            return;
+        }
 
-        mostrarFavoritos();
-    } catch (err) {
-        console.error(err);
-        mostrarEstado("No pudimos cargar tus favoritos. Inténtalo de nuevo más tarde.");
+        if (!respuesta.ok) {
+            throw new Error("No se pudieron cargar los favoritos");
+        }
+
+        const resultado = await respuesta.json();
+        favoritos = resultado.favoritos;
+
+        if (!favoritos.length) {
+            mostrarEstado("Todavía no tienes juegos en favoritos.");
+            return;
+        }
+
+        juegos = await obtenerJuegos("../api/juegos.php");
+
+        const juegosFavoritos = juegos.filter(
+            juego => favoritos.includes(Number(juego.id))
+        );
+
+        mostrarEstado("");
+
+        renderCatalogo(juegosFavoritos, favoritos);
+
+    } catch (error) {
+        console.error(error);
+        mostrarEstado("No pudimos cargar tus favoritos.");
         alertaError("No pudimos cargar tus favoritos.");
     }
 }
 
-// un solo listener en el contenedor (delegación con closest)
 catalogo.addEventListener("click", async (e) => {
     const boton = e.target.closest("[data-accion='favorito']");
     if (!boton) return;
@@ -55,10 +65,34 @@ catalogo.addEventListener("click", async (e) => {
     const confirmado = await confirmarQuitarFavorito(nombre);
     if (!confirmado) return;
 
-    // arreglo nuevo sin ese id
-    favoritos = favoritos.filter((favorito) => favorito !== id);
-    guardar("favoritos", favoritos);
-    mostrarFavoritos();
+    try {
+        const respuesta = await fetch(API_FAVORITOS, {
+            method: "DELETE",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ juego_id: id })
+        });
+
+        if (!respuesta.ok) {
+            throw new Error("No se pudo eliminar el favorito");
+        }
+
+        favoritos = favoritos.filter(favorito => favorito !== id);
+
+        const juegosFavoritos = juegos.filter(
+            juego => favoritos.includes(Number(juego.id))
+        );
+
+        if (!favoritos.length) {
+            catalogo.replaceChildren();
+            mostrarEstado("Todavía no tienes juegos en favoritos.");
+        } else {
+            renderCatalogo(juegosFavoritos, favoritos);
+        }
+
+    } catch (error) {
+        console.error(error);
+        alertaError("No pudimos quitar el juego de favoritos.");
+    }
 });
 
 cargarFavoritos();

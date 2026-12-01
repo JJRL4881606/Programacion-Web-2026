@@ -28,12 +28,14 @@ CREATE TABLE games (
   cover_image VARCHAR(255),
   release_date DATE,
   developer VARCHAR(100),
+  destacado TINYINT(1) NOT NULL DEFAULT 0,
   CHECK (discount_percent BETWEEN 0 AND 100)
 );
 
 CREATE TABLE categories (
   id INT AUTO_INCREMENT PRIMARY KEY,
-  name VARCHAR(50) NOT NULL UNIQUE
+  name VARCHAR(50) NOT NULL UNIQUE,
+  image VARCHAR(255) NULL;
 );
 
 -- tablas que dependen de las anteriores

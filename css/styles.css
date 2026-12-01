@@ -1024,6 +1024,13 @@ header nav a:focus-visible {
     border-radius: 0.5rem;
 }
 
+/* portada cuadrada (no crece sin límite dentro de su tarjeta */
+.detalle .detalle__portada {
+    flex: 0 1 22rem;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+}
+
 .detalle__info {
     flex: 1 1 14rem;
     display: flex;

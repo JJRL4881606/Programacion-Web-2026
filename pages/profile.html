@@ -48,21 +48,7 @@
             </button>
         </form>
 
-        <nav aria-label="Cuenta y compras">
-            <a href="../pages/favorites.html">
-                <span aria-hidden="true">♥</span>
-                Favoritos
-            </a>
-            <a href="../pages/cart.html">
-                <img src="../assets/icons/icon-cart.webp" alt="" width="20" height="20">
-                Carrito
-            </a>
-
-            <a href="../pages/profile.html" aria-current="page">
-                <img src="../assets/icons/icon-profile.webp" alt="" width="20" height="20">
-                Perfil
-            </a>
-
+        <nav id="nav-cuenta" aria-label="Cuenta">
             <button type="button" id="btn-tema" class="btn-header btn-tema" aria-label="Cambiar entre modo claro y oscuro" title="Cambiar modo">
                 <img class="icono-luna" src="../assets/icons/icon-moon.webp" alt="" width="20" height="20">
                 <img class="icono-sol" src="../assets/icons/icon-sun.webp" alt="" width="20" height="20">
@@ -71,7 +57,7 @@
         
         <button type="button" id="btn-menu" class="btn-header btn-menu" aria-controls="menu" aria-expanded="false"><span aria-hidden="true">☰</span> Menú</button>
 
-        <nav id="menu" aria-label="Categorías y ofertas">
+        <nav id="menu" aria-label="Menú">
             <a href="../index.html">
                 <img src="../assets/icons/icon-home.webp" alt="" width="20" height="20">
                 Inicio
@@ -80,11 +66,6 @@
             <a href="../pages/categories.html">
                 <img src="../assets/icons/icon-categories.webp" alt="" width="20" height="20">
                 Categorías
-            </a>
-
-            <a href="../pages/sales.html">
-                <img src="../assets/icons/icon-sales.webp" alt="" width="20" height="20">
-                Ofertas
             </a>
         </nav>
     </header>
@@ -101,8 +82,8 @@
                         <img class="perfil__avatar" src="../assets/img/avatar-default.webp" alt="Foto de perfil" width="100" height="100">
 
                         <div class="perfil__texto">
-                            <p>Nombre: <strong>Alguien sin nombre</strong></p>
-                            <p>Correo electrónico: <strong>alguien.sin.nombre@gmail.com</strong></p>
+                            <p>Nombre: <strong id="nombre-usuario"></strong></p>
+                            <p>Correo electrónico: <strong id="correo-usuario"></strong></p>
                             <a class="boton" href="edit-profile.html">Editar perfil</a>
                         </div>
                     </div>
@@ -110,7 +91,11 @@
 
                 <section class="tarjeta perfil__sesion">
                     <h2>Sesión</h2>
-                    <button type="button" class="boton boton--secundario">Cerrar sesión</button>
+
+                    <button type="button" id="btn-cerrar-sesion" class="boton boton--secundario">
+                        Cerrar sesión
+                    </button>
+
                     <p>¿No tienes cuenta? <a href="register.html">Regístrate aquí</a>.</p>
                     <p>¿Ya tienes una? <a href="login.html">Inicia sesión</a>.</p>
                 </section>
@@ -172,7 +157,8 @@
 
                     <p><a href="favorites.html">Ver todos mis favoritos</a></p>
                 </section>
-
+                
+                <!--
                 <section class="tarjeta">
                     <h2>Compras</h2>
 
@@ -189,6 +175,7 @@
                         </li>
                     </ul>
                 </section>
+                -->
             </div>
         </div>
     </main>
@@ -202,9 +189,8 @@
             <nav aria-label="Enlaces del pie de página">
                 <a href="../index.html">Inicio</a>
                 <a href="../pages/categories.html">Categorías</a>
-                <a href="../pages/sales.html">Ofertas</a>
                 <a href="../pages/cart.html">Carrito</a>
-                <a href="../pages/profile.html">Perfil</a>
+                <a href="../pages/profile.html">Mi cuenta</a>
             </nav>
         </div>
 
@@ -215,6 +201,7 @@
     </footer>
     
     <script type="module" src="../js/script.js"></script>
+    <script type="module" src="../js/profile.js"></script>
 </body>
 
 </html>

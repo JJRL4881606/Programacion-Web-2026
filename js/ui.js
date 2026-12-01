@@ -21,11 +21,16 @@ function crearTarjeta(juego, esFavorito) {
 
     clon.querySelector(".juego").dataset.id = juego.id;
 
+    // el enlace lleva al juego en específico: game.html?id=3
     const enlace = clon.querySelector(".juego__enlace");
-    enlace.href = `pages/game.html?id=${juego.id}`;
+    enlace.setAttribute("href", `${enlace.getAttribute("href")}?id=${juego.id}`);
 
     const imagen = clon.querySelector(".juego__imagen");
-    imagen.src = juego.imagen;
+
+    imagen.src = juego.imagen.startsWith("../")
+        ? juego.imagen
+        : `${window.location.pathname.includes("/pages/") ? "../" : ""}${juego.imagen}`;
+    
     imagen.alt = juego.nombre;
 
     clon.querySelector("h3").textContent = juego.nombre;
