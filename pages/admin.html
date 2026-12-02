@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/webp" href="../assets/icons/favicon.webp">
+    <title>Panel Administrativo - GameZone</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@600;700&family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/styles.css">
+</head>
+
+<body>
+    <a class="saltar" href="#contenido">Saltar al contenido</a>
+    <header>
+        <div class="logo">
+            <a href="../index.html">
+                <img src="../assets/img/logo.webp" alt="GameZone" width="320" height="80">
+            </a>
+        </div>
+
+        <form role="search" action="../pages/search.html" method="get">
+            <input type="search" id="buscar" name="buscar" placeholder="Buscar juegos" aria-label="Buscar juegos">
+            <button type="submit" aria-label="Buscar">
+                <img src="../assets/icons/icon-search.webp" alt="" width="20" height="20">
+            </button>
+        </form>
+
+        <nav id="nav-cuenta" aria-label="Cuenta">
+            <button type="button" id="btn-tema" class="btn-header btn-tema" aria-label="Cambiar entre modo claro y oscuro" title="Cambiar modo">
+                <img class="icono-luna" src="../assets/icons/icon-moon.webp" alt="" width="20" height="20">
+                <img class="icono-sol" src="../assets/icons/icon-sun.webp" alt="" width="20" height="20">
+            </button>
+        </nav>
+
+        <button type="button" id="btn-menu" class="btn-header btn-menu" aria-controls="menu" aria-expanded="false"><span aria-hidden="true">☰</span> Menú</button>
+
+        <nav id="menu" aria-label="Menú">
+            <a href="../index.html">
+                <img src="../assets/icons/icon-home.webp" alt="" width="20" height="20">
+                Inicio
+            </a>
+            <a href="../pages/categories.html">
+                <img src="../assets/icons/icon-categories.webp" alt="" width="20" height="20">
+                Categorías
+            </a>
+        </nav>
+    </header>
+
+    <main id="contenido">
+        <h1 class="titulo-pagina">Panel Administrativo</h1>
+        <p id="estado-admin" role="status">Verificando permisos de administrador…</p>
+
+        <div id="panel-admin" class="admin-layout" hidden>
+            <!-- 1. Formulario para agregar juego -->
+            <section class="tarjeta">
+                <h2>Agregar nuevo videojuego</h2>
+                <form id="form-nuevo-juego" class="formulario">
+                    <fieldset>
+                        <legend>Datos generales</legend>
+                        <p>
+                            <label for="title">Título del juego *</label>
+                            <input type="text" id="title" name="title" required maxlength="150">
+                        </p>
+                        <p>
+                            <label for="developer">Desarrollador</label>
+                            <input type="text" id="developer" name="developer" maxlength="100">
+                        </p>
+                        <div class="admin-grid-2">
+                            <p>
+                                <label for="price">Precio base (MXN) *</label>
+                                <input type="number" id="price" name="price" step="0.01" min="0" required>
+                            </p>
+                            <p>
+                                <label for="discount_percent">Descuento (%)</label>
+                                <input type="number" id="discount_percent" name="discount_percent" min="0" max="100" value="0">
+                            </p>
+                        </div>
+                        <div class="admin-grid-2">
+                            <p>
+                                <label for="release_date">Fecha de lanzamiento</label>
+                                <input type="date" id="release_date" name="release_date">
+                            </p>
+                            <p>
+                                <label for="cover_image">Ruta de portada</label>
+                                <input type="text" id="cover_image" name="cover_image" value="assets/img/minecraft-2.jpg">
+                            </p>
+                        </div>
+                        <p>
+                            <label for="description">Descripción</label>
+                            <textarea id="description" name="description" rows="3"></textarea>
+                        </p>
+                        <p>
+                            <label>Categorías</label>
+                            <div id="contenedor-categorias" class="admin-categorias"></div>
+                        </p>
+                        <p>
+                            <input type="checkbox" id="destacado" name="destacado">
+                            <label for="destacado">Marcar como juego destacado</label>
+                        </p>
+                    </fieldset>
+                    <button type="submit" class="boton">Guardar videojuego</button>
+                </form>
+            </section>
+
+            <!-- 2. Catálogo desde la Vista vw_catalogo_juegos -->
+            <section class="tarjeta">
+                <h2>Catálogo activo (Vista: <code>vw_catalogo_juegos</code>)</h2>
+                <p class="aviso">Editar el precio o descuento dispara automáticamente el Trigger <code>trg_auditoria_juegos</code>.</p>
+                <div class="tabla-contenedor">
+                    <table class="tabla-admin">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Título</th>
+                                <th>Categorías</th>
+                                <th>Precio Base</th>
+                                <th>Desc. %</th>
+                                <th>Precio Final</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-juegos"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- 3. Bitácora generada por el Trigger -->
+            <section class="tarjeta">
+                <h2>Bitácora de auditoría de precios (Trigger: <code>trg_auditoria_juegos</code>)</h2>
+                <div class="tabla-contenedor">
+                    <table class="tabla-admin">
+                        <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Juego</th>
+                                <th>Precio Anterior</th>
+                                <th>Precio Nuevo</th>
+                                <th>Desc. Anterior</th>
+                                <th>Desc. Nuevo</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-auditoria"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- 4. Verificación de Mínimo Privilegio (Rúbrica Seguridad) -->
+            <section class="tarjeta">
+                <h2>Seguridad y Control de Acceso (Mínimo Privilegio)</h2>
+                <p>Comprueba en vivo que el usuario de aplicación (<code>gamezone_app</code>) tiene bloqueados los comandos DDL (<code>CREATE</code>, <code>DROP</code>, <code>ALTER</code>).</p>
+                <button type="button" id="btn-test-ddl" class="boton boton--secundario">Probar bloqueo DDL en MySQL</button>
+            </section>
+        </div>
+    </main>
+
+    <footer>
+        <div class="footer__contenido">
+            <a class="footer__logo" href="../index.html">
+                <img src="../assets/img/logo.webp" alt="GameZone" width="160" height="40">
+            </a>
+            <nav aria-label="Enlaces del pie de página">
+                <a href="../index.html">Inicio</a>
+                <a href="../pages/categories.html">Categorías</a>
+                <a href="../pages/cart.html">Carrito</a>
+                <a href="../pages/profile.html">Mi cuenta</a>
+            </nav>
+        </div>
+        <div class="footer__legal">
+            <p>(C) 2026 GameZone. Todos los derechos reservados.</p>
+            <p>Versión <strong>1.0.0</strong></p>
+        </div>
+    </footer>
+
+    <script type="module" src="../js/script.js"></script>
+    <script type="module" src="../js/admin.js"></script>
+</body>
+
+</html>

@@ -104,78 +104,22 @@
             <div class="perfil__contenido">
                 <section class="tarjeta">
                     <h2>Mi biblioteca</h2>
-
-                    <div class="catalogo">
-                        <article class="juego">
-                            <a class="juego__enlace" href="game.html">
-                                <img class="juego__imagen" src="../assets/img/minecraft-2.jpg" alt="Minecraft" width="300" height="300">
-
-                                <div class="juego__info">
-                                    <h3>Minecraft</h3>
-                                </div>
-                            </a>
-                        </article>
-
-                        <article class="juego">
-                            <a class="juego__enlace" href="game.html">
-                                <img class="juego__imagen" src="../assets/img/cyberpunk-2077.jpg" alt="Cyberpunk 2077" width="300" height="300">
-
-                                <div class="juego__info">
-                                    <h3>Cyberpunk 2077</h3>
-                                </div>
-                            </a>
-                        </article>
-                    </div>
+                    <p id="estado-biblioteca" role="status">Cargando biblioteca…</p>
+                    <div class="catalogo" id="lista-biblioteca"></div>
                 </section>
 
                 <section class="tarjeta" id="favoritos">
                     <h2>Favoritos</h2>
-
-                    <div class="catalogo">
-                        <article class="juego">
-                            <a class="juego__enlace" href="game.html">
-                                <img class="juego__imagen" src="../assets/img/forza-horizon-6.jpg" alt="Forza Horizon 6" width="300" height="300">
-
-                                <div class="juego__info">
-                                    <h3>Forza Horizon 6</h3>
-                                    <p class="precio">$1800.00 <span class="moneda">MXN</span></p>
-                                </div>
-                            </a>
-                        </article>
-
-                        <article class="juego">
-                            <a class="juego__enlace" href="game.html">
-                                <img class="juego__imagen" src="../assets/img/human-fall-flat.jpg" alt="Human Fall Flat" width="300" height="300">
-
-                                <div class="juego__info">
-                                    <h3>Human Fall Flat</h3>
-                                    <p class="precio">$200.00 <span class="moneda">MXN</span></p>
-                                </div>
-                            </a>
-                        </article>
-                    </div>
-
+                    <p id="estado-favoritos" role="status">Cargando favoritos…</p>
+                    <div class="catalogo" id="lista-favoritos"></div>
                     <p><a href="favorites.html">Ver todos mis favoritos</a></p>
                 </section>
-                
-                <!--
-                <section class="tarjeta">
-                    <h2>Compras</h2>
 
-                    <ul class="compras">
-                        <li>
-                            <span>Minecraft</span>
-                            <time datetime="2026-10-12">12/10/2026</time>
-                            <strong>$800.00 <span class="moneda">MXN</span></strong>
-                        </li>
-                        <li>
-                            <span>Cyberpunk 2077</span>
-                            <time datetime="2026-11-03">03/11/2026</time>
-                            <strong>$1300.00 <span class="moneda">MXN</span></strong>
-                        </li>
-                    </ul>
+                <section class="tarjeta">
+                    <h2>Historial de compras</h2>
+                    <p id="estado-compras" role="status">Cargando compras…</p>
+                    <ul class="compras" id="lista-compras"></ul>
                 </section>
-                -->
             </div>
         </div>
     </main>

@@ -1,9 +1,11 @@
+import Swal from "./lib/sweetalert2.esm.all.js";
 import { obtenerJuego } from "./api.js";
 import { alertaError } from "./ui.js";
 
 const main = document.querySelector("#contenido");
 const estado = document.querySelector("#estado-juego");
 const plantilla = document.querySelector("#tpl-detalle");
+const API_CARRITO = "../api/carrito.php";
 
 // "2011-11-18" -> "18/11/2011"
 function formatearFecha(fecha) {
@@ -12,15 +14,61 @@ function formatearFecha(fecha) {
     return `${dia}/${mes}/${anio}`;
 }
 
+async function agregarAlCarrito(juego) {
+    try {
+        const respuesta = await fetch(API_CARRITO, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ juego_id: Number(juego.id) })
+        });
+
+        if (respuesta.status === 401) {
+            const irLogin = await Swal.fire({
+                icon: "info",
+                title: "Inicia sesión",
+                text: "Necesitas una cuenta para agregar juegos al carrito.",
+                showCancelButton: true,
+                confirmButtonText: "Ir a iniciar sesión",
+                cancelButtonText: "Cancelar"
+            });
+            if (irLogin.isConfirmed) {
+                window.location.href = "login.html";
+            }
+            return;
+        }
+
+        const datos = await respuesta.json();
+
+        if (!respuesta.ok) {
+            alertaError(datos.error || "No se pudo agregar el juego al carrito.");
+            return;
+        }
+
+        const decision = await Swal.fire({
+            icon: "success",
+            title: "Agregado al carrito",
+            text: juego.nombre,
+            showCancelButton: true,
+            confirmButtonText: "Ir al carrito",
+            cancelButtonText: "Seguir viendo"
+        });
+
+        if (decision.isConfirmed) {
+            window.location.href = "cart.html";
+        }
+    } catch (err) {
+        console.error(err);
+        alertaError("Error de conexión al intentar agregar al carrito.");
+    }
+}
+
 function pintarJuego(juego) {
     const clon = plantilla.content.cloneNode(true);
 
-    // el título aparece dos veces (encabezado y tarjeta)
     clon.querySelectorAll("[data-campo='titulo']").forEach((el) => {
         el.textContent = juego.nombre;
     });
 
-    // la ruta de la imagen es relativa a la raíz y esta página está en pages/
     const imagen = clon.querySelector("[data-campo='imagen']");
     imagen.src = `../${juego.imagen}`;
     imagen.alt = `Portada de ${juego.nombre}`;
@@ -40,12 +88,15 @@ function pintarJuego(juego) {
         etiquetas.append(li);
     });
 
+    // Conectar el botón "Añadir al carrito"
+    const btnCarrito = clon.querySelector(".detalle__info .boton");
+    btnCarrito.addEventListener("click", () => agregarAlCarrito(juego));
+
     main.replaceChildren(clon);
     document.title = `${juego.nombre} - GameZone`;
 }
 
 async function cargarJuego() {
-    // lee el ?id= de la dirección (game.html?id=3)
     const id = new URLSearchParams(window.location.search).get("id");
 
     if (!id) {

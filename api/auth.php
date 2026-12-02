@@ -47,7 +47,7 @@ try {
 
     // buscar usuario por correo
     $stmt = $pdo->prepare(
-        "SELECT id, username, email, password_hash,
+        "SELECT id, username, email, password_hash, role,
                 nacimiento, pais, sistema_operativo
          FROM users
          WHERE email = :correo"
@@ -56,19 +56,17 @@ try {
     $stmt->execute(["correo" => $correo]);
     $usuario = $stmt->fetch();
 
-    // verificar que exista y que la contraseña coincida
     if (!$usuario || !password_verify($password, $usuario["password_hash"])) {
         responder(401, ["error" => "Correo o contraseña incorrectos"]);
     }
 
-    // renovar identificador de sesión
     session_regenerate_id(true);
 
-    // guardar datos del usuario en la sesión
     $_SESSION["usuario"] = [
         "id" => (int) $usuario["id"],
         "nombre" => $usuario["username"],
         "correo" => $usuario["email"],
+        "role" => $usuario["role"] ?? "user",
         "nacimiento" => $usuario["nacimiento"],
         "pais" => $usuario["pais"],
         "sistema_operativo" => $usuario["sistema_operativo"]

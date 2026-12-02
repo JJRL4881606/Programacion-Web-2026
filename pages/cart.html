@@ -74,48 +74,36 @@
         <h1 class="solo-lectores">GameZone: tienda de videojuegos digitales</h1>
 
         <h1 class="titulo-pagina">Productos en tu carrito</h1>
+        <p id="estado-carrito" role="status">Cargando carrito…</p>
 
-        <div class="carrito">
-            <section class="carrito__lista">
-                <article class="producto">
-                    <a class="producto__enlace" href="game.html">
-                        <img class="producto__imagen" src="../assets/img/minecraft-2.jpg" alt="Minecraft" width="100" height="100">
-
-                        <div class="producto__info">
-                            <h3>Minecraft</h3>
-                            <p class="precio">$800.00 <span class="moneda">MXN</span></p>
-                        </div>
-                    </a>
-
-                    <div class="producto__acciones">
-                        <button type="button" class="boton boton--secundario" aria-label="Eliminar Minecraft del carrito">Eliminar</button>
-                    </div>
-                </article>
-
-                <article class="producto">
-                    <a class="producto__enlace" href="game.html">
-                        <img class="producto__imagen" src="../assets/img/human-fall-flat.jpg" alt="Human Fall Flat" width="100" height="100">
-
-                        <div class="producto__info">
-                            <h3>Human Fall Flat</h3>
-                            <p class="precio">$200.00 <span class="moneda">MXN</span></p>
-                        </div>
-                    </a>
-
-                    <div class="producto__acciones">
-                        <button type="button" class="boton boton--secundario" aria-label="Eliminar Human Fall Flat del carrito">Eliminar</button>
-                    </div>
-                </article>
-            </section>
+        <div class="carrito" id="contenedor-carrito" hidden>
+            <section class="carrito__lista" id="lista-carrito"></section>
 
             <section class="tarjeta resumen">
                 <h2>Resumen de compra</h2>
-                <p>Cantidad de juegos: <strong>2</strong></p>
-                <p>Subtotal: <strong class="precio">$1,000.00 <span class="moneda">MXN</span></strong></p>
-                <a class="boton" href="../pages/payment.html" aria-label="Proceder al pago">Proceder al pago</a>
+                <p>Cantidad de juegos: <strong id="resumen-cantidad">0</strong></p>
+                <p>Subtotal: <strong class="precio"><span id="resumen-subtotal">$0.00</span> <span class="moneda">MXN</span></strong></p>
+                <button type="button" id="btn-proceder-pago" class="boton" aria-label="Proceder al pago">Finalizar compra</button>
             </section>
         </div>
     </main>
+
+    <template id="tpl-item-carrito">
+        <article class="producto">
+            <a class="producto__enlace" href="game.html">
+                <img class="producto__imagen" alt="" width="100" height="100">
+
+                <div class="producto__info">
+                    <h3></h3>
+                    <p class="precio"><strong></strong> <span class="moneda">MXN</span></p>
+                </div>
+            </a>
+
+            <div class="producto__acciones">
+                <button type="button" class="boton boton--secundario" data-accion="eliminar">Eliminar</button>
+            </div>
+        </article>
+    </template>
     
     <footer>
         <div class="footer__contenido">
@@ -138,6 +126,7 @@
     </footer>
     
     <script type="module" src="../js/script.js"></script>
+    <script type="module" src="../js/cart.js"></script>
 </body>
 
 </html>

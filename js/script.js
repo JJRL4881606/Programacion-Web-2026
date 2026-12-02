@@ -78,6 +78,8 @@ async function actualizarSesion() {
         const respuesta = await fetch(new URL("../api/auth.php", import.meta.url));
 
         if (respuesta.ok) {
+            const { usuario } = await respuesta.json();
+
             navCuenta.insertAdjacentHTML("afterbegin", `
                 <a href="${ruta}profile.html">
                     <img src="${assets}assets/icons/icon-profile.webp" alt="" width="20" height="20">
@@ -94,8 +96,8 @@ async function actualizarSesion() {
                     <img src="${assets}assets/icons/icon-cart.webp" alt="" width="20" height="20">
                     Carrito
                 </a>
+                ${usuario?.role === "admin" ? `<a href="${ruta}admin.html">⚙ Admin</a>` : ""}
             `);
-
         } else {
             navCuenta.insertAdjacentHTML("afterbegin", `
                 <a href="${ruta}login.html">Iniciar sesión</a>
