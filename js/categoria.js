@@ -27,7 +27,7 @@ async function cargarCategoria() {
         }
 
         mostrarEstado("");
-        renderCatalogo(juegos, []);
+        renderCatalogo(juegos, favoritos);
 
     } catch (error) {
         console.error(error);
