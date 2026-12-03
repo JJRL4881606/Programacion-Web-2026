@@ -1,44 +1,58 @@
+
 <?php
 
 require_once "helpers.php";
 require_once "db.php";
-
-// mysql devuelve decimal como texto, pero el front espera números
-// precio_final es el precio con el descuento aplicado
-function formatearJuego(array $j): array
-{
-    $j["precio"] = (float) $j["precio"];
-    $j["precio_final"] = round($j["precio"] * (100 - $j["descuento"]) / 100, 2);
-    return $j;
-}
 
 if ($_SERVER["REQUEST_METHOD"] !== "GET") {
     header("Allow: GET");
     responder(405, ["error" => "Método HTTP no permitido"]);
 }
 
+session_start();
+$userId = (int) ($_SESSION["usuario"]["id"] ?? 0);
+
 $id = isset($_GET["id"]) ? (int) $_GET["id"] : null;
 
 try {
     $pdo = conectar();
 
-    // ======================================
-    // un juego, con sus categorias
-    // ======================================
+    // Un juego, con sus categorías
     if ($id !== null) {
         $stmt = $pdo->prepare(
             "SELECT id, title AS nombre, description AS descripcion, price AS precio,
-                    discount_percent AS descuento, cover_image AS imagen,
-                    release_date AS lanzamiento, developer AS desarrollador
-             FROM games
-             WHERE id = :id"
+                    cover_image AS imagen, release_date AS lanzamiento,
+                    developer AS desarrollador, single_player, multiplayer,
+                    EXISTS (
+                        SELECT 1
+                        FROM order_items oi
+                        INNER JOIN orders o ON oi.order_id = o.id
+                        WHERE o.user_id = :user_id_biblioteca
+                        AND oi.game_id = games.id
+                    ) AS en_biblioteca,
+                    EXISTS (
+                        SELECT 1
+                        FROM cart_items ci
+                        WHERE ci.user_id = :user_id_carrito
+                        AND ci.game_id = games.id
+                    ) AS en_carrito
+            FROM games
+            WHERE id = :id"
         );
-        $stmt->execute(["id" => $id]);
+
+        $stmt->execute([
+            "id" => $id,
+            "user_id_biblioteca" => $userId,
+            "user_id_carrito" => $userId
+        ]);
+
         $juego = $stmt->fetch();
 
         if (!$juego) {
             responder(404, ["error" => "El juego no existe"]);
         }
+
+        $juego["precio"] = (float) $juego["precio"];
 
         $stmt = $pdo->prepare(
             "SELECT c.id, c.name AS nombre
@@ -48,21 +62,59 @@ try {
              ORDER BY c.name"
         );
         $stmt->execute(["id" => $id]);
+        $juego["categorias"] = $stmt->fetchAll();
 
-        $juego = formatearJuego($juego);
+        // Obtener plataformas
+        $stmt = $pdo->prepare(
+            "SELECT p.name AS nombre
+             FROM platforms p
+             JOIN game_platforms gp ON gp.platform_id = p.id
+             WHERE gp.game_id = :id
+             ORDER BY p.name"
+        );
+        $stmt->execute(["id" => $id]);
+        $juego["plataformas"] = $stmt->fetchAll(PDO::FETCH_COLUMN);
+
+        responder(200, $juego);
+    }
+
+    // Obtener juego destacado
+    if (isset($_GET["destacado"])) {
+        $stmt = $pdo->query(
+            "SELECT id, title AS nombre, price AS precio,
+                    cover_image AS imagen
+            FROM games
+            WHERE destacado = 1
+            ORDER BY id
+            LIMIT 1"
+        );
+
+        $juego = $stmt->fetch();
+
+        if (!$juego) {
+            responder(404, ["error" => "No hay un juego destacado"]);
+        }
+
+        $juego["precio"] = (float) $juego["precio"];
+
+        $stmt = $pdo->prepare(
+            "SELECT c.id, c.name AS nombre
+            FROM categories c
+            JOIN game_categories gc ON gc.category_id = c.id
+            WHERE gc.game_id = :id
+            ORDER BY c.name"
+        );
+        $stmt->execute(["id" => $juego["id"]]);
         $juego["categorias"] = $stmt->fetchAll();
 
         responder(200, $juego);
     }
 
-    // ======================================
     // Listas de juegos
-    // ======================================
     if (isset($_GET["categoria"])) {
-        // juegos de una categoría
         $stmt = $pdo->prepare(
             "SELECT g.id, g.title AS nombre, g.price AS precio,
-                    g.discount_percent AS descuento, g.cover_image AS imagen
+                    g.cover_image AS imagen
              FROM games g
              JOIN game_categories gc ON gc.game_id = g.id
              WHERE gc.category_id = :categoria
@@ -70,24 +122,12 @@ try {
         );
         $stmt->execute(["categoria" => (int) $_GET["categoria"]]);
 
-    } elseif (isset($_GET["ofertas"])) {
-        // juegos con descuento
-        $stmt = $pdo->prepare(
-            "SELECT id, title AS nombre, price AS precio,
-                    discount_percent AS descuento, cover_image AS imagen
-             FROM games
-             WHERE discount_percent > 0
-             ORDER BY id"
-        );
-        $stmt->execute();
-
     } else {
-        // todos, o los que coinciden con ?buscar=
         $buscar = trim($_GET["buscar"] ?? "");
 
         $stmt = $pdo->prepare(
             "SELECT id, title AS nombre, price AS precio,
-                    discount_percent AS descuento, cover_image AS imagen
+                    cover_image AS imagen
              FROM games
              WHERE title LIKE :buscar
              ORDER BY id"
@@ -95,7 +135,13 @@ try {
         $stmt->execute(["buscar" => "%$buscar%"]);
     }
 
-    responder(200, array_map("formatearJuego", $stmt->fetchAll()));
+    $juegos = $stmt->fetchAll();
+
+    foreach ($juegos as &$juego) {
+        $juego["precio"] = (float) $juego["precio"];
+    }
+
+    responder(200, $juegos);
 
 } catch (PDOException $e) {
     error_log($e->getMessage());

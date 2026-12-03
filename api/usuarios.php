@@ -4,7 +4,7 @@ require_once "helpers.php";
 require_once "db.php";
 
 // Valida los datos que comparten el registro (POST) y la edición (PUT)
-// Si algo está mal responde 422; si todo está bien devuelve los datos limpios
+// Si algo está mal responde 422, si todo está bien devuelve los datos limpios
 function validarUsuario(array $d): array
 {
     $nombre = trim($d["nombre"] ?? "");
@@ -18,7 +18,7 @@ function validarUsuario(array $d): array
     }
 
     if (strlen($nombre) < 3 || strlen($nombre) > 50) {
-        responder(422, ["error" => "El nombre debe tener entre 3 y 50 caracteres"]);
+        responder(422, ["error" => "El nombre de usuario debe tener entre 3 y 50 caracteres"]);
     }
 
     if (!filter_var($correo, FILTER_VALIDATE_EMAIL) || strlen($correo) > 100) {
@@ -26,9 +26,14 @@ function validarUsuario(array $d): array
     }
 
     $fecha = DateTime::createFromFormat("!Y-m-d", $nacimiento);
+    $erroresFecha = DateTime::getLastErrors();
 
     if (
         !$fecha ||
+        ($erroresFecha !== false && (
+            $erroresFecha["warning_count"] > 0 ||
+            $erroresFecha["error_count"] > 0
+        )) ||
         $fecha->format("Y-m-d") !== $nacimiento ||
         $fecha > new DateTime("today")
     ) {
@@ -122,6 +127,37 @@ try {
                 responder(422, ["error" => "Debes aceptar los términos y condiciones"]);
             }
 
+            // Comprobar si el nombre o correo ya están registrados
+            $stmt = $pdo->prepare("
+                SELECT
+                    EXISTS(SELECT 1 FROM users WHERE username = :nombre) AS nombre_existe,
+                    EXISTS(SELECT 1 FROM users WHERE email = :correo) AS correo_existe
+            ");
+
+            $stmt->execute([
+                "nombre" => $nombre,
+                "correo" => $correo
+            ]);
+
+            $duplicados = $stmt->fetch();
+
+            $campos = [];
+
+            if ($duplicados["nombre_existe"]) {
+                $campos["nombre"] = "Este nombre de usuario ya está ocupado.";
+            }
+
+            if ($duplicados["correo_existe"]) {
+                $campos["correo"] = "Este correo electrónico ya está registrado.";
+            }
+
+            if (!empty($campos)) {
+                responder(409, [
+                    "error" => "No se pudo completar el registro.",
+                    "campos" => $campos
+                ]);
+            }
+
             try {
                 $stmt = $pdo->prepare(
                     "INSERT INTO users (username, email, password_hash, nacimiento, pais, sistema_operativo)
@@ -137,7 +173,7 @@ try {
                 ]);
             } catch (PDOException $e) {
                 if ($e->getCode() === "23000") {   // correo o nombre duplicado (UNIQUE)
-                    responder(409, ["error" => "Ya existe un usuario con ese correo o ese nombre"]);
+                    responder(409, ["error" => "Ya existe un usuario con ese correo o ese nombre de usuario"]);
                 }
                 throw $e;
             }

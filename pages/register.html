@@ -29,17 +29,29 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@600;700&family=Roboto:wght@400;700&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="../css/styles.css">
+    <link rel="stylesheet" href="../css/styles.min.css">
 </head>
 
 <body>
-    <a class="saltar" href="#contenido">Saltar al contenido</a>
     <header>
+        <button type="button" id="btn-menu" class="btn-header btn-menu"
+            aria-controls="menu" aria-expanded="false" aria-label="Abrir menú">
+            <span aria-hidden="true">☰</span>
+        </button>
+
         <div class="logo">
             <a href="../index.html">
                 <img src="../assets/img/logo.webp" alt="GameZone" width="320" height="80">
             </a>
         </div>
+
+        <nav id="nav-cuenta" aria-label="Cuenta">
+            <button type="button" id="btn-tema" class="btn-header btn-tema"
+                aria-label="Cambiar entre modo claro y oscuro" title="Cambiar modo">
+                <img class="icono-luna" src="../assets/icons/icon-moon.webp" alt="" width="20" height="20">
+                <img class="icono-sol" src="../assets/icons/icon-sun.webp" alt="" width="20" height="20">
+            </button>
+        </nav>
 
         <form role="search" action="../pages/search.html" method="get">
             <input type="search" id="buscar" name="buscar" placeholder="Buscar juegos" aria-label="Buscar juegos">
@@ -48,26 +60,30 @@
             </button>
         </form>
 
-        <nav id="nav-cuenta" aria-label="Cuenta">
-            <button type="button" id="btn-tema" class="btn-header btn-tema" aria-label="Cambiar entre modo claro y oscuro" title="Cambiar modo">
-                <img class="icono-luna" src="../assets/icons/icon-moon.webp" alt="" width="20" height="20">
-                <img class="icono-sol" src="../assets/icons/icon-sun.webp" alt="" width="20" height="20">
-            </button>
-        </nav>
-        
-        <button type="button" id="btn-menu" class="btn-header btn-menu" aria-controls="menu" aria-expanded="false"><span aria-hidden="true">☰</span> Menú</button>
-
         <nav id="menu" aria-label="Menú">
             <a href="../index.html">
                 <img src="../assets/icons/icon-home.webp" alt="" width="20" height="20">
                 Inicio
             </a>
-
             <a href="../pages/categories.html">
                 <img src="../assets/icons/icon-categories.webp" alt="" width="20" height="20">
                 Categorías
             </a>
+            <a href="../pages/favorites.html">
+                <span aria-hidden="true">♥</span>
+                Favoritos
+            </a>
+            <a href="../pages/cart.html">
+                <img src="../assets/icons/icon-cart.webp" alt="" width="20" height="20">
+                Carrito
+            </a>
+            <a href="../pages/library.html">
+                <img src="../assets/icons/icon-game.webp" alt="" width="20" height="20">
+                Mi biblioteca
+            </a>
         </nav>
+
+        <button type="button" id="fondo-menu" aria-label="Cerrar menú" hidden></button>
     </header>
     
     <main class="registro">
@@ -77,11 +93,11 @@
 
         <form class="formulario tarjeta" id="formRegistro" action="#" method="post" novalidate >
             <fieldset>
-                <legend>Datos personales</legend>
+                <legend>Datos de la cuenta</legend>
 
                 <p>
-                    <label for="nombre">Nombre completo <span aria-hidden="true">*</span></label><br>
-                    <input type="text" id="nombre" name="nombre" autocomplete="name" required>
+                    <label for="nombre">Nombre de usuario <span aria-hidden="true">*</span></label><br>
+                    <input type="text" id="nombre" name="nombre" autocomplete="nickname" required>
                     <span class="error" id="error-nombre"></span>
                 </p>
 
@@ -146,12 +162,12 @@
 
                 <p>
                     <label for="sistema-operativo">Sistema operativo preferido</label><br>
-                    <input type="text" id="sistema-operativo" name="sistema-operativo" list="lista-sistemas" autocomplete="off">
-                    <datalist id="lista-sistemas">
-                        <option value="Windows"></option>
-                        <option value="MacOS"></option>
-                        <option value="Linux"></option>
-                    </datalist>
+                    <select id="sistema-operativo" name="sistema-operativo">
+                        <option value="">Selecciona una opción</option>
+                        <option value="Windows">Windows</option>
+                        <option value="MacOS">MacOS</option>
+                        <option value="Linux">Linux</option>
+                    </select>
                 </p>
             </fieldset>
 
@@ -161,7 +177,7 @@
                 <span class="error" id="error-terminos"></span>
             </p>
 
-            <p id="mensaje-registro" role="status" aria-live="polite"></p>
+            <p id="mensaje-registro" class="mensaje-formulario" role="status" aria-live="polite" hidden></p>
 
             <button type="submit" class="boton">Crear cuenta</button>
         </form>
@@ -178,6 +194,7 @@
                 <a href="../pages/categories.html">Categorías</a>
                 <a href="../pages/cart.html">Carrito</a>
                 <a href="../pages/profile.html">Mi cuenta</a>
+                <a href="../pages/library.html">Mi biblioteca</a>
             </nav>
         </div>
 

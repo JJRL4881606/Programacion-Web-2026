@@ -1,3 +1,4 @@
+
 import Swal from "./lib/sweetalert2.esm.all.js";
 import { obtenerJuego } from "./api.js";
 import { alertaError } from "./ui.js";
@@ -31,6 +32,7 @@ async function agregarAlCarrito(juego) {
                 confirmButtonText: "Ir a iniciar sesión",
                 cancelButtonText: "Cancelar"
             });
+
             if (irLogin.isConfirmed) {
                 window.location.href = "login.html";
             }
@@ -65,32 +67,63 @@ async function agregarAlCarrito(juego) {
 function pintarJuego(juego) {
     const clon = plantilla.content.cloneNode(true);
 
+    // Título
     clon.querySelectorAll("[data-campo='titulo']").forEach((el) => {
         el.textContent = juego.nombre;
     });
 
+    // Portada
     const imagen = clon.querySelector("[data-campo='imagen']");
     imagen.src = `../${juego.imagen}`;
     imagen.alt = `Portada de ${juego.nombre}`;
 
+    // Precio
     clon.querySelector("[data-campo='precio']").textContent = `$${juego.precio.toFixed(2)}`;
+
+    // Descripción y ficha técnica
     clon.querySelector("[data-campo='descripcion']").textContent = juego.descripcion;
     clon.querySelector("[data-campo='desarrollador']").textContent = juego.desarrollador;
     clon.querySelector("[data-campo='lanzamiento']").textContent = formatearFecha(juego.lanzamiento);
 
+    // Modo de juego
+    const modos = [];
+
+    if (Number(juego.single_player)) modos.push("Un jugador");
+    if (Number(juego.multiplayer)) modos.push("Multijugador");
+
+    clon.querySelector("[data-campo='modo-juego']").textContent =
+        modos.length ? modos.join(" / ") : "No especificado";
+
+    // Plataformas
+    clon.querySelector("[data-campo='plataformas']").textContent =
+        juego.plataformas.length ? juego.plataformas.join(", ") : "No especificadas";
+
+    // Categorías
     const etiquetas = clon.querySelector("[data-campo='categorias']");
+
     juego.categorias.forEach((categoria) => {
         const li = document.createElement("li");
         const enlace = document.createElement("a");
+
         enlace.href = `category.html?id=${categoria.id}`;
         enlace.textContent = categoria.nombre;
+
         li.append(enlace);
         etiquetas.append(li);
     });
 
-    // Conectar el botón "Añadir al carrito"
+    // Estado del botón del carrito
     const btnCarrito = clon.querySelector(".detalle__info .boton");
-    btnCarrito.addEventListener("click", () => agregarAlCarrito(juego));
+
+    if (Number(juego.en_biblioteca)) {
+        btnCarrito.disabled = true;
+        btnCarrito.textContent = "Ya está en tu biblioteca";
+    } else if (Number(juego.en_carrito)) {
+        btnCarrito.disabled = true;
+        btnCarrito.textContent = "Ya está en tu carrito";
+    } else {
+        btnCarrito.addEventListener("click", () => agregarAlCarrito(juego));
+    }
 
     main.replaceChildren(clon);
     document.title = `${juego.nombre} - GameZone`;
@@ -100,6 +133,7 @@ async function cargarJuego() {
     const id = new URLSearchParams(window.location.search).get("id");
 
     if (!id) {
+        estado.classList.remove("estado-carga");
         estado.textContent = "No se indicó qué juego mostrar.";
         return;
     }
@@ -111,6 +145,7 @@ async function cargarJuego() {
         pintarJuego(juego);
     } catch (err) {
         console.error(err);
+        estado.classList.remove("estado-carga");
 
         if (err.message === "404") {
             estado.textContent = "Ese juego no existe.";

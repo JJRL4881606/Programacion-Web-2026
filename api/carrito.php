@@ -1,3 +1,4 @@
+
 <?php
 require_once __DIR__ . '/helpers.php';
 require_once __DIR__ . '/db.php';
@@ -13,18 +14,16 @@ $pdo = conectar();
 $metodo = $_SERVER['REQUEST_METHOD'];
 
 try {
-    // 1. OBTENER CARRITO (Consume la VISTA vw_catalogo_juegos)
+    // 1. OBTENER CARRITO
     if ($metodo === 'GET') {
         $stmt = $pdo->prepare("
-            SELECT 
-                v.id,
-                v.title AS nombre,
-                v.price AS precio_original,
-                v.discount_percent AS descuento,
-                v.final_price AS precio,
-                v.cover_image AS imagen
+            SELECT
+                g.id,
+                g.title AS nombre,
+                g.price AS precio,
+                g.cover_image AS imagen
             FROM cart_items ci
-            INNER JOIN vw_catalogo_juegos v ON ci.game_id = v.id
+            INNER JOIN games g ON ci.game_id = g.id
             WHERE ci.user_id = :user_id
         ");
         $stmt->execute([':user_id' => $userId]);
@@ -49,6 +48,7 @@ try {
     // 2. AGREGAR JUEGO AL CARRITO
     if ($metodo === 'POST') {
         $juegoId = (int) ($datos['juego_id'] ?? 0);
+
         if ($juegoId <= 0) {
             responder(400, ['error' => 'ID de juego inválido']);
         }
@@ -59,7 +59,11 @@ try {
             WHERE o.user_id = :user_id AND oi.game_id = :game_id
             LIMIT 1
         ");
-        $checkComprado->execute([':user_id' => $userId, ':game_id' => $juegoId]);
+        $checkComprado->execute([
+            ':user_id' => $userId,
+            ':game_id' => $juegoId
+        ]);
+
         if ($checkComprado->fetch()) {
             responder(409, ['error' => 'Ya tienes este juego en tu biblioteca.']);
         }
@@ -68,7 +72,10 @@ try {
             INSERT IGNORE INTO cart_items (user_id, game_id)
             VALUES (:user_id, :game_id)
         ");
-        $stmt->execute([':user_id' => $userId, ':game_id' => $juegoId]);
+        $stmt->execute([
+            ':user_id' => $userId,
+            ':game_id' => $juegoId
+        ]);
 
         responder(200, ['mensaje' => 'Juego agregado al carrito']);
     }
@@ -76,28 +83,78 @@ try {
     // 3. ELIMINAR JUEGO DEL CARRITO
     if ($metodo === 'DELETE') {
         $juegoId = (int) ($datos['juego_id'] ?? 0);
+
         $stmt = $pdo->prepare("
             DELETE FROM cart_items
             WHERE user_id = :user_id AND game_id = :game_id
         ");
-        $stmt->execute([':user_id' => $userId, ':game_id' => $juegoId]);
+        $stmt->execute([
+            ':user_id' => $userId,
+            ':game_id' => $juegoId
+        ]);
 
         responder(200, ['mensaje' => 'Juego eliminado del carrito']);
     }
 
-    // 4. PROCESAR COMPRA (Ejecuta STORED PROCEDURE + TRANSACTION ACID)
+    // 4. PROCESAR COMPRA
     if ($metodo === 'PUT') {
         $metodoPago = trim($datos['payment_method'] ?? 'Tarjeta');
 
-        $stmt = $pdo->prepare("CALL sp_procesar_compra(:user_id, :payment_method, @order_id)");
+        $pdo->beginTransaction();
+
+        $stmt = $pdo->prepare("
+            SELECT g.id, g.price
+            FROM cart_items ci
+            INNER JOIN games g ON ci.game_id = g.id
+            WHERE ci.user_id = :user_id
+            FOR UPDATE
+        ");
+        $stmt->execute([':user_id' => $userId]);
+        $items = $stmt->fetchAll();
+
+        if (empty($items)) {
+            $pdo->rollBack();
+            responder(400, ['error' => 'Tu carrito está vacío']);
+        }
+
+        $total = 0;
+
+        foreach ($items as $item) {
+            $total += (float) $item['price'];
+        }
+
+        $stmt = $pdo->prepare("
+            INSERT INTO orders (user_id, total, payment_method)
+            VALUES (:user_id, :total, :payment_method)
+        ");
         $stmt->execute([
             ':user_id' => $userId,
+            ':total' => $total,
             ':payment_method' => $metodoPago
         ]);
-        $stmt->closeCursor();
 
-        $resOrder = $pdo->query("SELECT @order_id AS order_id")->fetch();
-        $orderId = (int) ($resOrder['order_id'] ?? 0);
+        $orderId = (int) $pdo->lastInsertId();
+
+        $stmtDetalle = $pdo->prepare("
+            INSERT INTO order_items (order_id, game_id, price_paid)
+            VALUES (:order_id, :game_id, :price_paid)
+        ");
+
+        foreach ($items as $item) {
+            $stmtDetalle->execute([
+                ':order_id' => $orderId,
+                ':game_id' => $item['id'],
+                ':price_paid' => $item['price']
+            ]);
+        }
+
+        $stmt = $pdo->prepare("
+            DELETE FROM cart_items
+            WHERE user_id = :user_id
+        ");
+        $stmt->execute([':user_id' => $userId]);
+
+        $pdo->commit();
 
         responder(200, [
             'mensaje' => 'Compra realizada con éxito',
@@ -109,8 +166,11 @@ try {
     responder(405, ['error' => 'Método no permitido']);
 
 } catch (PDOException $e) {
-    $mensaje = ($e->getCode() === '45000')
-        ? $e->errorInfo[2]
-        : 'Error en el servidor al procesar el carrito';
-    responder(500, ['error' => $mensaje]);
+    if ($pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
+
+    responder(500, [
+        'error' => 'Error en el servidor al procesar el carrito'
+    ]);
 }

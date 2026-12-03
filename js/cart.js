@@ -8,6 +8,7 @@ const contenedorEl = document.querySelector("#contenedor-carrito");
 const listaEl = document.querySelector("#lista-carrito");
 const cantidadEl = document.querySelector("#resumen-cantidad");
 const subtotalEl = document.querySelector("#resumen-subtotal");
+const resumenEl = document.querySelector(".resumen");
 const btnPagar = document.querySelector("#btn-proceder-pago");
 const plantilla = document.querySelector("#tpl-item-carrito");
 
@@ -23,6 +24,7 @@ function renderizarCarrito(datos) {
 
     if (!itemsCarrito.length) {
         contenedorEl.hidden = true;
+        resumenEl.hidden = true;
         listaEl.replaceChildren();
         mostrarEstadoCarrito("Tu carrito está vacío. Explora el catálogo para agregar juegos.");
         return;
@@ -30,6 +32,7 @@ function renderizarCarrito(datos) {
 
     mostrarEstadoCarrito("");
     contenedorEl.hidden = false;
+    resumenEl.hidden = false;
 
     const nodos = itemsCarrito.map((item) => {
         const clon = plantilla.content.cloneNode(true);
@@ -122,55 +125,10 @@ listaEl.addEventListener("click", async (e) => {
     }
 });
 
-// Procesar compra (Llama al Stored Procedure transaccional en BD)
-btnPagar.addEventListener("click", async () => {
+// Continuar al pago
+btnPagar.addEventListener("click", () => {
     if (!itemsCarrito.length) return;
-
-    const { value: metodoPago } = await Swal.fire({
-        title: "Confirmar compra",
-        text: `Total a pagar: ${subtotalEl.textContent} MXN`,
-        input: "select",
-        inputOptions: {
-            "Tarjeta de Crédito/Débito": "Tarjeta de Crédito/Débito",
-            "PayPal": "PayPal",
-            "Saldo GameZone": "Saldo GameZone"
-        },
-        inputPlaceholder: "Selecciona un método de pago",
-        showCancelButton: true,
-        confirmButtonText: "Pagar ahora",
-        cancelButtonText: "Cancelar",
-        inputValidator: (value) => {
-            if (!value) return "Debes elegir un método de pago";
-        }
-    });
-
-    if (!metodoPago) return;
-
-    try {
-        const res = await fetch(API_CARRITO, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ payment_method: metodoPago })
-        });
-
-        const resultado = await res.json();
-
-        if (!res.ok) {
-            throw new Error(resultado.error || "Error al procesar la compra");
-        }
-
-        await Swal.fire({
-            icon: "success",
-            title: "¡Compra completada!",
-            text: `Orden #${resultado.order_id} generada correctamente. Tus juegos ya están en tu cuenta.`
-        });
-
-        await cargarCarrito();
-
-    } catch (err) {
-        console.error(err);
-        alertaError(err.message || "No se pudo completar la compra.");
-    }
+    window.location.href = "payment.html";
 });
 
 cargarCarrito();

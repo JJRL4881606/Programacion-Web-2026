@@ -8,6 +8,7 @@ const plantilla = document.querySelector("#tpl-juego");
 export function mostrarEstado(texto) {
     estado.textContent = texto;
     estado.hidden = texto === "";
+    estado.classList.toggle("estado-carga", texto === "Cargando juegos…");
 }
 
 // Tarjetas
@@ -43,10 +44,14 @@ function crearTarjeta(juego, esFavorito) {
     return clon;
 }
 
-export function renderCatalogo(juegos, favoritos) {
-    catalogo.replaceChildren(
+export function renderJuegos(juegos, contenedor, favoritos = []) {
+    contenedor.replaceChildren(
         ...juegos.map((juego) => crearTarjeta(juego, favoritos.indexOf(juego.id) !== -1))
     );
+}
+
+export function renderCatalogo(juegos, favoritos) {
+    renderJuegos(juegos, catalogo, favoritos);
 }
 
 // Alertas (sweetalert2)
@@ -72,4 +77,60 @@ export async function confirmarQuitarFavorito(nombre) {
 
 export function alertaError(texto) {
     return Swal.fire({ icon: "error", title: "Algo salió mal", text: texto });
+}
+
+export function activarFavoritos(contenedor, favoritos, sesionIniciada, apiFavoritos) {
+        contenedor.addEventListener("click", async (e) => {
+        const boton = e.target.closest("[data-accion='favorito']");
+        if (!boton) return;
+
+        if (!sesionIniciada()) {
+            alertaError("Inicia sesión para agregar juegos a favoritos.");
+            return;
+        }
+
+        const tarjeta = boton.closest(".juego");
+        const id = Number(tarjeta.dataset.id);
+        const nombre = tarjeta.querySelector("h3").textContent;
+        const i = favoritos.indexOf(id);
+
+        try {
+            if (i === -1) {
+                const respuesta = await fetch(apiFavoritos, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ juego_id: id })
+                });
+
+                if (!respuesta.ok) {
+                    throw new Error("No se pudo agregar el favorito");
+                }
+
+                favoritos.push(id);
+                actualizarCorazon(boton, true);
+                alertaFavoritoAgregado(nombre);
+
+            } else {
+                const confirmado = await confirmarQuitarFavorito(nombre);
+                if (!confirmado) return;
+
+                const respuesta = await fetch(apiFavoritos, {
+                    method: "DELETE",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ juego_id: id })
+                });
+
+                if (!respuesta.ok) {
+                    throw new Error("No se pudo eliminar el favorito");
+                }
+
+                favoritos.splice(i, 1);
+                actualizarCorazon(boton, false);
+            }
+
+        } catch (error) {
+            console.error(error);
+            alertaError("No pudimos actualizar tus favoritos. Inténtalo de nuevo.");
+        }
+    });
 }

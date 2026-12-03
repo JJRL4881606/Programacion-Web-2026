@@ -1,3 +1,4 @@
+
 import Swal from "./lib/sweetalert2.esm.all.js";
 import { alertaError } from "./ui.js";
 
@@ -6,17 +7,35 @@ const API_ADMIN = "../api/admin.php";
 const estadoEl = document.querySelector("#estado-admin");
 const panelEl = document.querySelector("#panel-admin");
 const tbodyJuegos = document.querySelector("#tbody-juegos");
-const tbodyAuditoria = document.querySelector("#tbody-auditoria");
 const contenedorCategorias = document.querySelector("#contenedor-categorias");
+const contenedorPlataformas = document.querySelector("#contenedor-plataformas");
 const formNuevo = document.querySelector("#form-nuevo-juego");
 const btnTestDdl = document.querySelector("#btn-test-ddl");
+const tituloFormulario = document.querySelector("#titulo-formulario");
+const btnGuardar = document.querySelector("#btn-guardar-juego");
+const btnCancelar = document.querySelector("#btn-cancelar-edicion");
 
-function renderCategorias(categorias) {
-    contenedorCategorias.replaceChildren(
-        ...categorias.map((cat) => {
+const inputImagen = document.querySelector("#cover_image");
+const imagenActualEl = document.querySelector("#imagen-actual");
+const vistaPrevia = document.querySelector("#vista-previa");
+const API_SUBIR_IMAGEN = "../api/subir_imagen_juego.php";
+
+let imagenActual = "";
+
+let juegoEditando = null;
+
+function renderOpciones(contenedor, opciones, nombre) {
+    contenedor.replaceChildren(
+        ...opciones.map((opcion) => {
             const label = document.createElement("label");
             label.className = "chip-check";
-            label.innerHTML = `<input type="checkbox" name="categories" value="${cat.id}"> ${cat.name}`;
+
+            const input = document.createElement("input");
+            input.type = "checkbox";
+            input.name = nombre;
+            input.value = opcion.id;
+
+            label.append(input, document.createTextNode(` ${opcion.name}`));
             return label;
         })
     );
@@ -24,25 +43,20 @@ function renderCategorias(categorias) {
 
 function renderJuegos(juegos) {
     if (!juegos.length) {
-        tbodyJuegos.innerHTML = `<tr><td colspan="7">No hay juegos registrados.</td></tr>`;
+        tbodyJuegos.innerHTML = `<tr><td colspan="6">No hay juegos registrados.</td></tr>`;
         return;
     }
 
     tbodyJuegos.innerHTML = juegos.map((j) => `
         <tr data-id="${j.id}">
             <td>${j.id}</td>
-            <td><strong>${j.title}</strong></td>
+            <td>${j.title}</td>
             <td>${j.categories}</td>
+            <td>${j.platforms || "Sin plataforma"}</td>
             <td>$${Number(j.price).toFixed(2)}</td>
-            <td>${j.discount_percent}%</td>
-            <td><strong>$${Number(j.final_price).toFixed(2)}</strong></td>
             <td class="acciones-tabla">
-                <button type="button" class="boton" data-accion="editar"
-                    data-title="${j.title}"
-                    data-price="${j.price}"
-                    data-discount="${j.discount_percent}"
-                    data-destacado="${j.destacado}">
-                    Editar precio
+                <button type="button" class="boton" data-accion="editar">
+                    Editar
                 </button>
                 <button type="button" class="boton boton--secundario" data-accion="eliminar">
                     Eliminar
@@ -52,23 +66,66 @@ function renderJuegos(juegos) {
     `).join("");
 }
 
-function renderAuditoria(registros) {
-    if (!registros.length) {
-        tbodyAuditoria.innerHTML = `<tr><td colspan="6">Aún no hay cambios de precio registrados por el Trigger.</td></tr>`;
-        return;
-    }
-
-    tbodyAuditoria.innerHTML = registros.map((r) => `
-        <tr>
-            <td>${r.changed_at}</td>
-            <td>${r.title} (#${r.game_id})</td>
-            <td>$${Number(r.old_price).toFixed(2)}</td>
-            <td>$${Number(r.new_price).toFixed(2)}</td>
-            <td>${r.old_discount}%</td>
-            <td>${r.new_discount}%</td>
-        </tr>
-    `).join("");
+function seleccionarOpciones(nombre, seleccionados) {
+    document.querySelectorAll(`input[name="${nombre}"]`).forEach((input) => {
+        input.checked = seleccionados.includes(Number(input.value));
+    });
 }
+
+function prepararEdicion(juego) {
+    juegoEditando = juego.id;
+
+    formNuevo.querySelector("#title").value = juego.title || "";
+    formNuevo.querySelector("#developer").value = juego.developer || "";
+    formNuevo.querySelector("#price").value = juego.price;
+    formNuevo.querySelector("#release_date").value = juego.release_date || "";
+
+    imagenActual = juego.cover_image || "";
+    inputImagen.required = false;
+
+    imagenActualEl.textContent = "Portada actual:";
+    vistaPrevia.src = `../${imagenActual}`;
+    vistaPrevia.hidden = !imagenActual;
+
+    formNuevo.querySelector("#description").value = juego.description || "";
+    formNuevo.querySelector("#destacado").checked = Number(juego.destacado) === 1;
+    formNuevo.querySelector("#single_player").checked = Number(juego.single_player) === 1;
+    formNuevo.querySelector("#multiplayer").checked = Number(juego.multiplayer) === 1;
+
+    seleccionarOpciones("categories", juego.category_ids || []);
+    seleccionarOpciones("platforms", juego.platform_ids || []);
+
+    tituloFormulario.textContent = "Editar videojuego";
+    btnGuardar.textContent = "Guardar cambios";
+    btnCancelar.hidden = false;
+
+    formNuevo.scrollIntoView({ behavior: "smooth" });
+}
+
+function cancelarEdicion() {
+    juegoEditando = null;
+    formNuevo.reset();
+
+    tituloFormulario.textContent = "Agregar nuevo videojuego";
+    btnGuardar.textContent = "Guardar videojuego";
+    btnCancelar.hidden = true;
+
+    imagenActual = "";
+    inputImagen.required = true;
+    imagenActualEl.textContent = "";
+    vistaPrevia.src = "";
+    vistaPrevia.hidden = true;
+}
+
+inputImagen.addEventListener("change", () => {
+    const archivo = inputImagen.files[0];
+
+    if (archivo) {
+        vistaPrevia.src = URL.createObjectURL(archivo);
+        vistaPrevia.hidden = false;
+        imagenActualEl.textContent = "Nueva portada seleccionada:";
+    }
+});
 
 async function cargarPanel() {
     try {
@@ -80,19 +137,20 @@ async function cargarPanel() {
         }
 
         if (res.status === 403) {
-            estadoEl.textContent = "Acceso denegado: esta sección es exclusiva para administradores.";
+            window.location.href = "profile.html";
             return;
         }
 
         if (!res.ok) throw new Error("Error al cargar panel");
 
         const datos = await res.json();
+
+        renderOpciones(contenedorCategorias, datos.categorias || [], "categories");
+        renderOpciones(contenedorPlataformas, datos.plataformas || [], "platforms");
+        renderJuegos(datos.juegos || []);
+
         estadoEl.hidden = true;
         panelEl.hidden = false;
-
-        renderCategorias(datos.categorias || []);
-        renderJuegos(datos.juegos || []);
-        renderAuditoria(datos.auditoria || []);
 
     } catch (err) {
         console.error(err);
@@ -101,43 +159,78 @@ async function cargarPanel() {
     }
 }
 
-// Crear nuevo juego
+// Crear o editar juego
 formNuevo.addEventListener("submit", async (e) => {
     e.preventDefault();
+
     const fd = new FormData(formNuevo);
-    const categoriasSeleccionadas = fd.getAll("categories").map(Number);
 
     const payload = {
-        title: fd.get("title"),
-        developer: fd.get("developer"),
+        title: fd.get("title").trim(),
+        developer: fd.get("developer").trim(),
         price: Number(fd.get("price")),
-        discount_percent: Number(fd.get("discount_percent") || 0),
-        release_date: fd.get("release_date"),
-        cover_image: fd.get("cover_image"),
-        description: fd.get("description"),
+        release_date: fd.get("release_date") || null,
+        cover_image: imagenActual,
+        description: fd.get("description").trim(),
         destacado: formNuevo.querySelector("#destacado").checked,
-        categories: categoriasSeleccionadas
+        single_player: formNuevo.querySelector("#single_player").checked,
+        multiplayer: formNuevo.querySelector("#multiplayer").checked,
+        categories: fd.getAll("categories").map(Number),
+        platforms: fd.getAll("platforms").map(Number)
     };
+
+    const archivoImagen = fd.get("cover_image");
+
+    if (
+        !payload.developer ||
+        !payload.release_date ||
+
+        //al crear un juego pide una imagen nueva
+        // al editar, permite conservar la portada anterior
+        ((!archivoImagen || archivoImagen.size === 0) && !payload.cover_image) ||
+
+        !payload.description ||
+        payload.categories.length === 0 ||
+        payload.platforms.length === 0 ||
+        (!payload.single_player && !payload.multiplayer)
+    ) {
+        alertaError("Completa todos los campos y selecciona al menos una categoría, plataforma y modo de juego.");
+        return;
+    }
+
+    if (juegoEditando !== null) {
+        payload.id = juegoEditando;
+    }
 
     try {
         const res = await fetch(API_ADMIN, {
-            method: "POST",
+            method: juegoEditando !== null ? "PUT" : "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(payload)
         });
+
         const data = await res.json();
 
         if (!res.ok) throw new Error(data.error || "No se pudo guardar");
 
-        await Swal.fire({ icon: "success", title: "Juego creado", text: data.mensaje });
-        formNuevo.reset();
+        await Swal.fire({
+            icon: "success",
+            title: juegoEditando !== null ? "Juego actualizado" : "Juego creado",
+            text: data.mensaje
+        });
+
+        cancelarEdicion();
         await cargarPanel();
+
     } catch (err) {
         alertaError(err.message);
     }
 });
 
-// Editar precio/descuento (dispara Trigger) o Eliminar juego
+// Cancelar edición
+btnCancelar.addEventListener("click", cancelarEdicion);
+
+// Editar o eliminar juego
 tbodyJuegos.addEventListener("click", async (e) => {
     const btn = e.target.closest("button[data-accion]");
     if (!btn) return;
@@ -147,42 +240,13 @@ tbodyJuegos.addEventListener("click", async (e) => {
     const accion = btn.dataset.accion;
 
     if (accion === "editar") {
-        const { value: formValues } = await Swal.fire({
-            title: `Editar: ${btn.dataset.title}`,
-            html: `
-                <label style="display:block;text-align:left;margin-bottom:4px;">Título</label>
-                <input id="swal-title" class="swal2-input" style="margin:0 0 12px 0;width:100%;" value="${btn.dataset.title}">
-                <label style="display:block;text-align:left;margin-bottom:4px;">Precio base (MXN)</label>
-                <input id="swal-price" type="number" step="0.01" class="swal2-input" style="margin:0 0 12px 0;width:100%;" value="${btn.dataset.price}">
-                <label style="display:block;text-align:left;margin-bottom:4px;">Descuento (%)</label>
-                <input id="swal-discount" type="number" min="0" max="100" class="swal2-input" style="margin:0;width:100%;" value="${btn.dataset.discount}">
-            `,
-            focusConfirm: false,
-            showCancelButton: true,
-            confirmButtonText: "Guardar cambios",
-            cancelButtonText: "Cancelar",
-            preConfirm: () => ({
-                id,
-                title: document.getElementById("swal-title").value.trim(),
-                price: Number(document.getElementById("swal-price").value),
-                discount_percent: Number(document.getElementById("swal-discount").value),
-                destacado: Number(btn.dataset.destacado)
-            })
-        });
-
-        if (!formValues) return;
-
         try {
-            const res = await fetch(API_ADMIN, {
-                method: "PUT",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(formValues)
-            });
+            const res = await fetch(`${API_ADMIN}?id=${id}`);
             const data = await res.json();
-            if (!res.ok) throw new Error(data.error || "Error al actualizar");
 
-            await Swal.fire({ icon: "success", title: "Actualizado", text: data.mensaje });
-            await cargarPanel();
+            if (!res.ok) throw new Error(data.error || "No se pudo consultar el juego");
+
+            prepararEdicion(data.juego);
         } catch (err) {
             alertaError(err.message);
         }
@@ -197,6 +261,7 @@ tbodyJuegos.addEventListener("click", async (e) => {
             confirmButtonText: "Sí, eliminar",
             cancelButtonText: "Cancelar"
         });
+
         if (!conf.isConfirmed) return;
 
         try {
@@ -205,10 +270,19 @@ tbodyJuegos.addEventListener("click", async (e) => {
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ id })
             });
+
             const data = await res.json();
+
             if (!res.ok) throw new Error(data.error || "No se pudo eliminar");
 
+            await Swal.fire({
+                icon: "success",
+                title: "Juego eliminado",
+                text: data.mensaje
+            });
+
             await cargarPanel();
+
         } catch (err) {
             alertaError(err.message);
         }
@@ -216,6 +290,7 @@ tbodyJuegos.addEventListener("click", async (e) => {
 });
 
 // Prueba de mínimo privilegio (DDL bloqueado)
+/*
 btnTestDdl.addEventListener("click", async () => {
     try {
         const res = await fetch(API_ADMIN, {
@@ -223,15 +298,18 @@ btnTestDdl.addEventListener("click", async () => {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ accion: "test_ddl" })
         });
+
         const data = await res.json();
+
         Swal.fire({
             icon: data.bloqueado ? "success" : "warning",
             title: data.bloqueado ? "Mínimo privilegio activo" : "Permisos excesivos",
             text: data.mensaje
         });
+
     } catch (err) {
         alertaError("No se pudo ejecutar la prueba DDL.");
     }
-});
+});*/
 
 cargarPanel();

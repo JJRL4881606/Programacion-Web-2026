@@ -29,17 +29,29 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@600;700&family=Roboto:wght@400;700&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="../css/styles.css">
+    <link rel="stylesheet" href="../css/styles.min.css">
 </head>
 
 <body>
-    <a class="saltar" href="#contenido">Saltar al contenido</a>
     <header>
+        <button type="button" id="btn-menu" class="btn-header btn-menu"
+            aria-controls="menu" aria-expanded="false" aria-label="Abrir menú">
+            <span aria-hidden="true">☰</span>
+        </button>
+
         <div class="logo">
             <a href="../index.html">
                 <img src="../assets/img/logo.webp" alt="GameZone" width="320" height="80">
             </a>
         </div>
+
+        <nav id="nav-cuenta" aria-label="Cuenta">
+            <button type="button" id="btn-tema" class="btn-header btn-tema"
+                aria-label="Cambiar entre modo claro y oscuro" title="Cambiar modo">
+                <img class="icono-luna" src="../assets/icons/icon-moon.webp" alt="" width="20" height="20">
+                <img class="icono-sol" src="../assets/icons/icon-sun.webp" alt="" width="20" height="20">
+            </button>
+        </nav>
 
         <form role="search" action="../pages/search.html" method="get">
             <input type="search" id="buscar" name="buscar" placeholder="Buscar juegos" aria-label="Buscar juegos">
@@ -48,78 +60,67 @@
             </button>
         </form>
 
-        <nav id="nav-cuenta" aria-label="Cuenta">
-            <button type="button" id="btn-tema" class="btn-header btn-tema" aria-label="Cambiar entre modo claro y oscuro" title="Cambiar modo">
-                <img class="icono-luna" src="../assets/icons/icon-moon.webp" alt="" width="20" height="20">
-                <img class="icono-sol" src="../assets/icons/icon-sun.webp" alt="" width="20" height="20">
-            </button>
-        </nav>
-        
-        <button type="button" id="btn-menu" class="btn-header btn-menu" aria-controls="menu" aria-expanded="false"><span aria-hidden="true">☰</span> Menú</button>
-
         <nav id="menu" aria-label="Menú">
             <a href="../index.html">
                 <img src="../assets/icons/icon-home.webp" alt="" width="20" height="20">
                 Inicio
             </a>
-
             <a href="../pages/categories.html">
                 <img src="../assets/icons/icon-categories.webp" alt="" width="20" height="20">
                 Categorías
             </a>
+            <a href="../pages/favorites.html">
+                <span aria-hidden="true">♥</span>
+                Favoritos
+            </a>
+            <a href="../pages/cart.html">
+                <img src="../assets/icons/icon-cart.webp" alt="" width="20" height="20">
+                Carrito
+            </a>
+            <a href="../pages/library.html">
+                <img src="../assets/icons/icon-game.webp" alt="" width="20" height="20">
+                Mi biblioteca
+            </a>
         </nav>
+
+        <button type="button" id="fondo-menu" aria-label="Cerrar menú" hidden></button>
     </header>
 
     <main id="contenido" class="perfil">
-        <h1 class="titulo-pagina">Perfil</h1>
+        <h1 class="titulo-pagina">Mi cuenta</h1>
 
         <div class="perfil__layout">
             <div class="perfil__lateral">
                 <section class="tarjeta">
-                    <h2>Datos de la cuenta</h2>
+                    <h2>Datos de mi cuenta</h2>
 
                     <div class="perfil__cuenta">
-                        <img class="perfil__avatar" src="../assets/img/avatar-default.webp" alt="Foto de perfil" width="100" height="100">
-
                         <div class="perfil__texto">
-                            <p>Nombre: <strong id="nombre-usuario"></strong></p>
+                            <p>Nombre de usuario: <strong id="nombre-usuario"></strong></p>
                             <p>Correo electrónico: <strong id="correo-usuario"></strong></p>
-                            <a class="boton" href="edit-profile.html">Editar perfil</a>
+                            <p>Fecha de nacimiento: <strong id="fecha-nacimiento"></strong></p>
+                            <p>País: <strong id="pais"></strong></p>
+                            <p>Sistema operativo favorito: <strong id="sistema-operativo"></strong></p>
+                            <!-- <a class="boton" href="edit-profile.html">Editar perfil</a> -->
                         </div>
                     </div>
-                </section>
-
-                <section class="tarjeta perfil__sesion">
-                    <h2>Sesión</h2>
-
-                    <button type="button" id="btn-cerrar-sesion" class="boton boton--secundario">
-                        Cerrar sesión
-                    </button>
-
-                    <p>¿No tienes cuenta? <a href="register.html">Regístrate aquí</a>.</p>
-                    <p>¿Ya tienes una? <a href="login.html">Inicia sesión</a>.</p>
                 </section>
             </div>
 
             <div class="perfil__contenido">
-                <section class="tarjeta">
-                    <h2>Mi biblioteca</h2>
-                    <p id="estado-biblioteca" role="status">Cargando biblioteca…</p>
-                    <div class="catalogo" id="lista-biblioteca"></div>
-                </section>
+                <a class="perfil__acceso tarjeta" href="library.html">
+                    <div>
+                        <h2>Mi biblioteca</h2>
+                        <p>Consulta todos los juegos que has adquirido.</p>
+                    </div>
+                </a>
 
-                <section class="tarjeta" id="favoritos">
-                    <h2>Favoritos</h2>
-                    <p id="estado-favoritos" role="status">Cargando favoritos…</p>
-                    <div class="catalogo" id="lista-favoritos"></div>
-                    <p><a href="favorites.html">Ver todos mis favoritos</a></p>
-                </section>
-
-                <section class="tarjeta">
-                    <h2>Historial de compras</h2>
-                    <p id="estado-compras" role="status">Cargando compras…</p>
-                    <ul class="compras" id="lista-compras"></ul>
-                </section>
+                <a class="perfil__acceso tarjeta" href="favorites.html">
+                    <div>
+                        <h2>Mis favoritos</h2>
+                        <p>Encuentra los juegos que has guardado.</p>
+                    </div>
+                </a>
             </div>
         </div>
     </main>
@@ -135,6 +136,7 @@
                 <a href="../pages/categories.html">Categorías</a>
                 <a href="../pages/cart.html">Carrito</a>
                 <a href="../pages/profile.html">Mi cuenta</a>
+                <a href="../pages/library.html">Mi biblioteca</a>
             </nav>
         </div>
 

@@ -2,11 +2,11 @@
 
 export function validarNombre(nombre) {
     if (!nombre) {
-        return "El nombre completo es obligatorio.";
+        return "El nombre de usuario es obligatorio.";
     }
 
     if (nombre.length < 3) {
-        return "El nombre debe tener al menos 3 caracteres.";
+        return "El nombre de usuario debe tener al menos 3 caracteres.";
     }
 
     return "";
@@ -34,17 +34,33 @@ export function validarPais(pais) {
     return "";
 }
 
-export function validarNacimiento(nacimiento) {
-
-    if (!nacimiento || nacimiento.trim() === "") {
-        return "La fecha de nacimiento es obligatoria.";
+export function validarNacimiento(fecha) {
+    if (!fecha) {
+        return "Ingresa tu fecha de nacimiento.";
     }
 
-    const fecha = new Date(nacimiento + "T00:00:00");
+    const partes = fecha.split("-");
+
+    if (partes.length !== 3) {
+        return "Ingresa una fecha válida.";
+    }
+
+    const [anio, mes, dia] = partes.map(Number);
+
+    const fechaIngresada = new Date(anio, mes - 1, dia);
+
+    if (
+        fechaIngresada.getFullYear() !== anio ||
+        fechaIngresada.getMonth() !== mes - 1 ||
+        fechaIngresada.getDate() !== dia
+    ) {
+        return "Ingresa una fecha válida.";
+    }
+
     const hoy = new Date();
     hoy.setHours(0, 0, 0, 0);
 
-    if (fecha > hoy) {
+    if (fechaIngresada > hoy) {
         return "La fecha de nacimiento no puede ser futura.";
     }
 

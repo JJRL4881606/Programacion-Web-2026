@@ -34,6 +34,8 @@ formulario.addEventListener("submit", async function(event) {
     limpiarErrores();
 
     mensaje.textContent = "";
+    mensaje.classList.remove("mensaje-error", "mensaje-exito");
+    mensaje.hidden = true;
 
     // Obtener los datos del formulario
     const datos = new FormData(formulario);
@@ -98,48 +100,68 @@ formulario.addEventListener("submit", async function(event) {
     };
 
     try {
-        // Enviar los datos a la API
+        // Registrar usuario
         const respuesta = await fetch(API_URL, {
-
             method: "POST",
-
             headers: {
                 "Content-Type": "application/json"
             },
-
             body: JSON.stringify(nuevoUsuario)
-
         });
 
-        // Convertir respuesta a json
         const resultado = await respuesta.json();
 
-        // La API respondió con un error
         if (!respuesta.ok) {
-            // 4xx: la API explica qué pasó. 5xx: mensaje general
+            if (resultado.campos) {
+                if (resultado.campos.nombre) {
+                    mostrarError("error-nombre", resultado.campos.nombre);
+                }
+
+                if (resultado.campos.correo) {
+                    mostrarError("error-correo", resultado.campos.correo);
+                }
+
+                return;
+            }
+
             mensaje.textContent = respuesta.status >= 500
                 ? "Algo salió mal de nuestro lado. Inténtalo de nuevo en un momento."
                 : resultado.error || "No pudimos completar el registro.";
 
-            mensaje.style.color = "red";
+            mensaje.classList.add("mensaje-error");
+            mensaje.hidden = false;
             return;
         }
 
-        // Mostrar mensaje de éxito
-        mensaje.textContent = resultado.mensaje;
+        // Iniciar sesión automáticamente
+        const respuestaLogin = await fetch("../api/auth.php", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                correo: correo,
+                password: password
+            })
+        });
 
-        mensaje.style.color = "green";
+        const resultadoLogin = await respuestaLogin.json();
 
-        // Limpiar formulario
-        formulario.reset();
+        if (!respuestaLogin.ok) {
+            mensaje.textContent = "Tu cuenta se creó correctamente, pero no pudimos iniciar tu sesión. Intenta iniciar sesión.";
+            mensaje.classList.add("mensaje-exito");
+            mensaje.hidden = false;
+            return;
+        }
+
+        // Redirigir al perfil
+        window.location.href = "profile.html";
 
     } catch (error) {
-        // Fallo inesperado (sin conexión, respuesta que no es JSON...)
-        // El detalle técnico va a la consola, y el usuario ve un mensaje amigable
         console.error("Error en el registro:", error);
 
         mensaje.textContent = "No pudimos completar el registro. Inténtalo de nuevo más tarde.";
-
-        mensaje.style.color = "red";
+        mensaje.classList.add("mensaje-error");
+        mensaje.hidden = false;
     }
 });

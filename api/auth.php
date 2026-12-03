@@ -1,4 +1,3 @@
-
 <?php
 
 require_once "helpers.php";
@@ -38,8 +37,16 @@ $datos = leerJson();
 $correo = trim($datos["correo"] ?? "");
 $password = $datos["password"] ?? "";
 
-if ($correo === "" || $password === "") {
-    responder(422, ["error" => "Ingresa tu correo y contraseña"]);
+if ($correo === "") {
+    responder(422, ["error" => "Ingresa tu correo electrónico"]);
+}
+
+if (!filter_var($correo, FILTER_VALIDATE_EMAIL) || strlen($correo) > 100) {
+    responder(422, ["error" => "Ingresa un correo electrónico válido"]);
+}
+
+if ($password === "") {
+    responder(422, ["error" => "Ingresa tu contraseña"]);
 }
 
 try {
@@ -79,5 +86,5 @@ try {
 
 } catch (PDOException $e) {
     error_log($e->getMessage());
-    responder(500, ["error" => "Error interno del servidor"]);
+    responder(500, ["error" => "Ocurrió un error al iniciar sesión. Inténtalo de nuevo más tarde."]);
 }

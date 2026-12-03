@@ -1,13 +1,17 @@
-// pide los juegos, si algo falla, lanza el error
-export async function obtenerJuegos(url) {
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(res.status);
-    return await res.json();
+async function solicitarJSON(url) {
+    const respuesta = await fetch(url);
+
+    if (!respuesta.ok) {
+        throw new Error(`Error HTTP ${respuesta.status}`);
+    }
+
+    return await respuesta.json();
 }
 
-// pide un solo juego. si no existe, lanza error 404
-export async function obtenerJuego(url) {
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(res.status);
-    return await res.json();
+export function obtenerJuegos(url) {
+    return solicitarJSON(url);
+}
+
+export function obtenerJuego(url) {
+    return solicitarJSON(url);
 }

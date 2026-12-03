@@ -1,12 +1,42 @@
 import { guardar, leer } from "./storage.js";
 
-// 1. menu hamburguesa
+// 1. menú hamburguesa
 const btnMenu = document.querySelector("#btn-menu");
 const menu = document.querySelector("#menu");
+const fondoMenu = document.querySelector("#fondo-menu");
+
+function abrirMenu() {
+    menu.classList.add("abierto");
+    fondoMenu.hidden = false;
+    btnMenu.setAttribute("aria-expanded", "true");
+}
+
+function cerrarMenu() {
+    menu.classList.remove("abierto");
+    fondoMenu.hidden = true;
+    btnMenu.setAttribute("aria-expanded", "false");
+}
 
 btnMenu.addEventListener("click", () => {
-    menu.classList.toggle("abierto");
-    btnMenu.setAttribute("aria-expanded", String(menu.classList.contains("abierto")));
+    if (menu.classList.contains("abierto")) {
+        cerrarMenu();
+    } else {
+        abrirMenu();
+    }
+});
+
+fondoMenu.addEventListener("click", cerrarMenu);
+
+menu.addEventListener("click", (evento) => {
+    if (evento.target.closest("a")) {
+        cerrarMenu();
+    }
+});
+
+document.addEventListener("keydown", (evento) => {
+    if (evento.key === "Escape") {
+        cerrarMenu();
+    }
 });
 
 // 2. modo claro / oscuro
@@ -22,92 +52,124 @@ btnTema.addEventListener("click", () => {
     guardar("invertido", document.body.classList.contains("invertido"));
 });
 
-// 3. buscador: guarda el texto y filtra los juegos en search.html
-const buscador = document.querySelector("#buscar");
-const formBuscador = document.querySelector("header form");
-
-// al buscar se guarda el texto para search.html
-formBuscador.addEventListener("submit", () => {
-    sessionStorage.setItem("busqueda", buscador.value);
-});
-
-// se ejecuta en search.html
-if (document.querySelector("#resultados")) {
-    const mensaje = document.querySelector("#sin-resultados");
-
-    const filtrar = (valor) => {
-        const texto = valor.toLowerCase().trim();
-        let encontrados = 0;
-
-        document.querySelectorAll("#resultados .juego").forEach((juego) => {
-            const nombre = juego.querySelector("h3").textContent.toLowerCase();
-            const coincide = nombre.includes(texto);
-
-            juego.hidden = !coincide;
-
-            if (coincide) {
-                encontrados++;
-            }
-        });
-
-        // muestra el mensaje solo si no hay resultados
-        mensaje.hidden = encontrados > 0;
-    };
-
-    // al cargar pone en la barra el texto guardado y filtra con el
-    buscador.value = sessionStorage.getItem("busqueda") ?? "";
-    filtrar(buscador.value);
-
-    // mientras el usuario escribe
-    buscador.addEventListener("input", (e) => {
-        filtrar(e.target.value);
-    });
-}
-
-
-// 4. opciones de navegación según la sesión
+// 3. opciones de navegación según la sesión
 const navCuenta = document.querySelector("#nav-cuenta");
-const menuPrincipal = document.querySelector("#menu");
+
+const desdePages = window.location.pathname.includes("/pages/");
+const ruta = desdePages ? "" : "pages/";
+const assets = desdePages ? "../" : "";
 
 async function actualizarSesion() {
-    const desdePages = window.location.pathname.includes("/pages/");
-    const ruta = desdePages ? "" : "pages/";
-    const assets = desdePages ? "../" : "";
-
     try {
         const respuesta = await fetch(new URL("../api/auth.php", import.meta.url));
 
         if (respuesta.ok) {
-            const { usuario } = await respuesta.json();
+            const resultado = await respuesta.json();
+            const usuario = resultado.usuario;
+            const nombre = usuario.nombre;
+            const menuPrincipal = document.querySelector("#menu");
 
             navCuenta.insertAdjacentHTML("afterbegin", `
-                <a href="${ruta}profile.html">
-                    <img src="${assets}assets/icons/icon-profile.webp" alt="" width="20" height="20">
-                    Mi cuenta
-                </a>
+                <div class="cuenta-menu">
+                    <button type="button" class="btn-header" id="btn-cuenta" aria-expanded="false">
+                        Hola, <span id="nombre-saludo"></span>!
+                    </button>
+                    <div class="cuenta-menu__opciones" id="opciones-cuenta" hidden>
+                        <a href="${ruta}profile.html">Mi cuenta</a>
+                        <button type="button" id="btn-cerrar-sesion">Cerrar sesión</button>
+                    </div>
+                </div>
             `);
 
-            menuPrincipal.insertAdjacentHTML("beforeend", `
-                <a href="${ruta}favorites.html">
-                    <span aria-hidden="true">♥</span>
-                    Favoritos
-                </a>
-                <a href="${ruta}cart.html">
-                    <img src="${assets}assets/icons/icon-cart.webp" alt="" width="20" height="20">
-                    Carrito
-                </a>
-                ${usuario?.role === "admin" ? `<a href="${ruta}admin.html">⚙ Admin</a>` : ""}
-            `);
+            document.querySelector("#nombre-saludo").textContent = usuario.nombre;
+
+            const cuentaMenu = document.querySelector(".cuenta-menu");
+            const btnCuenta = document.querySelector("#btn-cuenta");
+            const opcionesCuenta = document.querySelector("#opciones-cuenta");
+
+            function mostrarOpcionesCuenta() {
+                opcionesCuenta.hidden = false;
+                btnCuenta.setAttribute("aria-expanded", "true");
+            }
+
+            function ocultarOpcionesCuenta() {
+                opcionesCuenta.hidden = true;
+                btnCuenta.setAttribute("aria-expanded", "false");
+            }
+
+            cuentaMenu.addEventListener("mouseenter", mostrarOpcionesCuenta);
+            cuentaMenu.addEventListener("mouseleave", ocultarOpcionesCuenta);
+
+            btnCuenta.addEventListener("click", () => {
+                if (opcionesCuenta.hidden) {
+                    mostrarOpcionesCuenta();
+                } else {
+                    ocultarOpcionesCuenta();
+                }
+            });
+
+            document.querySelector("#btn-cerrar-sesion").addEventListener("click", async () => {
+                try {
+                    const respuesta = await fetch(new URL("../api/auth.php", import.meta.url), {
+                        method: "DELETE"
+                    });
+
+                    if (!respuesta.ok) throw new Error("No se pudo cerrar la sesión");
+
+                    window.location.href = ruta + "login.html";
+                } catch (error) {
+                    console.error("Error al cerrar sesión:", error);
+                    alert("No pudimos cerrar la sesión. Inténtalo de nuevo.");
+                }
+            });
+
+            if (usuario?.role === "admin") {
+                menuPrincipal.insertAdjacentHTML("beforeend", `
+                    <a href="${ruta}admin.html">⚙ Admin</a>
+                `);
+            }
+
         } else {
             navCuenta.insertAdjacentHTML("afterbegin", `
-                <a href="${ruta}login.html">Iniciar sesión</a>
-                <a href="${ruta}register.html">Registrarse</a>
+                <a class="btn-header" href="${ruta}login.html">Iniciar sesión</a>
             `);
         }
 
     } catch (error) {
         console.error("Error al consultar la sesión:", error);
+        navCuenta.insertAdjacentHTML("afterbegin", `
+            <a class="btn-header" href="${ruta}login.html">Iniciar sesión</a>
+        `);
     }
 }
 
 actualizarSesion();
+
+// 4. Acceso a secciones que requieren sesión
+document.addEventListener("click", async (evento) => {
+    const enlace = evento.target.closest("a[href]");
+
+    if (!enlace) return;
+
+    const requiereSesion = /(?:favorites|cart|payment|library|admin|profile|confirmation)\.html/.test(enlace.getAttribute("href"));
+
+    if (!requiereSesion) return;
+
+    evento.preventDefault();
+
+    const desdePages = window.location.pathname.includes("/pages/");
+    const login = desdePages ? "login.html" : "pages/login.html";
+
+    try {
+        const respuesta = await fetch(new URL("../api/auth.php", import.meta.url));
+
+        if (respuesta.ok) {
+            window.location.href = enlace.href;
+        } else {
+            window.location.href = login;
+        }
+    } catch (error) {
+        console.error("Error al comprobar la sesión:", error);
+        window.location.href = login;
+    }
+}, true);

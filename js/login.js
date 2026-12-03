@@ -1,26 +1,20 @@
 
-// obtener el formulario
 const formulario = document.getElementById("formLogin");
-
-// direccion de la api
 const API_URL = "../api/auth.php";
-
-// mensaje general
 const mensaje = document.getElementById("mensaje-login");
 
-// escuchar el envio del formulario
 formulario.addEventListener("submit", async function(event) {
-
     event.preventDefault();
 
-    // limpiar errores anteriores
-    document.getElementById("error-correo").textContent = "";
-    document.getElementById("error-contrasenia").textContent = "";
+    const errorCorreo = document.getElementById("error-correo");
+    const errorContrasenia = document.getElementById("error-contrasenia");
+
+    errorCorreo.textContent = "";
+    errorContrasenia.textContent = "";
     mensaje.textContent = "";
+    mensaje.hidden = true;
 
-    // obtener los datos
     const datos = new FormData(formulario);
-
     const correo = datos.get("correo").trim();
     const password = datos.get("password");
 
@@ -28,31 +22,30 @@ formulario.addEventListener("submit", async function(event) {
 
     // validar correo
     if (correo === "") {
-        document.getElementById("error-correo").textContent = "Ingresa tu correo electrónico";
+        errorCorreo.textContent = "Ingresa tu correo electrónico.";
         hayError = true;
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) {
-        document.getElementById("error-correo").textContent = "Ingresa un correo válido";
+        errorCorreo.textContent = "Ingresa un correo electrónico válido.";
+        hayError = true;
+    } else if (correo.length > 100) {
+        errorCorreo.textContent = "El correo no puede superar los 100 caracteres.";
         hayError = true;
     }
 
     // validar contraseña
     if (password === "") {
-        document.getElementById("error-contrasenia").textContent = "Ingresa tu contraseña";
+        errorContrasenia.textContent = "Ingresa tu contraseña.";
         hayError = true;
     }
 
-    if (hayError) {
-        return;
-    }
+    if (hayError) return;
 
-    // preparar los datos
     const credenciales = {
         correo: correo,
         password: password
     };
 
     try {
-        // enviar credenciales a la api
         const respuesta = await fetch(API_URL, {
             method: "POST",
             headers: {
@@ -63,24 +56,22 @@ formulario.addEventListener("submit", async function(event) {
 
         const resultado = await respuesta.json();
 
-        // comprobar respuesta
         if (!respuesta.ok) {
-            mensaje.textContent = resultado.error || "No pudimos iniciar sesión";
-            mensaje.style.color = "red";
+            mensaje.textContent = "No pudimos iniciar sesión. Verifica tus datos o crea una cuenta si aún no tienes una.";
+            mensaje.hidden = false;
             return;
         }
 
-        // inicio de sesion exitoso
-        mensaje.textContent = resultado.mensaje;
-        mensaje.style.color = "green";
-
-        // redirigir al perfil
-        window.location.href = "profile.html";
+        // redirigir según el rol
+        if (resultado.usuario.role === "admin") {
+            window.location.href = "admin.html";
+        } else {
+            window.location.href = "profile.html";
+        }
 
     } catch (error) {
         console.error("Error al iniciar sesión:", error);
-
-        mensaje.textContent = "No pudimos iniciar sesión. Inténtalo de nuevo más tarde.";
-        mensaje.style.color = "red";
+        mensaje.textContent = "No pudimos conectar con el servidor. Inténtalo de nuevo.";
+        mensaje.hidden = false;
     }
 });

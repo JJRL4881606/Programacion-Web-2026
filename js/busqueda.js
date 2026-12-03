@@ -1,55 +1,62 @@
 
 import { obtenerJuegos } from "./api.js";
+import { renderJuegos } from "./ui.js";
+import { activarFavoritos } from "./ui.js";
 
 const resultados = document.querySelector("#resultados");
 const estado = document.querySelector("#estado-busqueda");
-const plantilla = document.querySelector("#tpl-juego");
+const buscador = document.querySelector("#buscar");
+const API_FAVORITOS = "../api/favoritos.php";
 
-function mostrarJuegos(juegos) {
-    resultados.replaceChildren();
+let favoritos = [];
+let sesionIniciada = false;
 
-    juegos.forEach((juego) => {
-        const clon = plantilla.content.cloneNode(true);
-
-        const enlace = clon.querySelector(".juego__enlace");
-        enlace.href = `game.html?id=${juego.id}`;
-
-        const imagen = clon.querySelector(".juego__imagen");
-        imagen.src = `../${juego.imagen}`;
-        imagen.alt = juego.nombre;
-
-        clon.querySelector("h3").textContent = juego.nombre;
-        clon.querySelector(".precio strong").textContent = `$${juego.precio.toFixed(2)}`;
-
-        resultados.append(clon);
-    });
+function mostrarEstado(texto, cargando = false) {
+    estado.textContent = texto;
+    estado.hidden = texto === "";
+    estado.classList.toggle("estado-carga", cargando);
 }
 
 async function cargarBusqueda() {
-    const busqueda = new URLSearchParams(window.location.search).get("buscar");
+    const parametros = new URLSearchParams(window.location.search);
+    const busqueda = (parametros.get("buscar") ?? "").trim();
+
+    buscador.value = busqueda;
+    resultados.replaceChildren();
 
     if (!busqueda) {
-        estado.textContent = "Escribe el nombre de un juego para buscar.";
+        mostrarEstado("Escribe el nombre de un juego para buscar.");
         return;
     }
 
+    mostrarEstado("Buscando juegos…", true);
+
     try {
+        const respuestaFavoritos = await fetch(API_FAVORITOS);
+
+        if (respuestaFavoritos.ok) {
+            const resultado = await respuestaFavoritos.json();
+            favoritos.push(...resultado.favoritos.map(Number));
+            sesionIniciada = true;
+        }
+
         const juegos = await obtenerJuegos(
             `../api/juegos.php?buscar=${encodeURIComponent(busqueda)}`
         );
 
         if (!juegos.length) {
-            estado.textContent = "No encontramos juegos con ese nombre.";
+            mostrarEstado("No encontramos juegos con ese nombre.");
             return;
         }
 
-        estado.textContent = "";
-        mostrarJuegos(juegos);
+        mostrarEstado("");
+        renderJuegos(juegos, resultados, favoritos);
 
     } catch (error) {
         console.error(error);
-        estado.textContent = "No pudimos realizar la búsqueda.";
+        mostrarEstado("No pudimos realizar la búsqueda. Inténtalo de nuevo.");
     }
 }
 
 cargarBusqueda();
+activarFavoritos(resultados, favoritos, () => sesionIniciada, API_FAVORITOS);

@@ -3,13 +3,13 @@ import { obtenerJuegos } from "./api.js";
 import {
     mostrarEstado,
     renderCatalogo,
-    actualizarCorazon,
-    alertaFavoritoAgregado,
-    confirmarQuitarFavorito,
+    activarFavoritos,
     alertaError,
 } from "./ui.js";
 
 const catalogo = document.querySelector("#catalogo");
+const destacado = document.querySelector("#juego-destacado");
+const estadoDestacado = document.querySelector("#estado-destacado");
 const API_FAVORITOS = "api/favoritos.php";
 
 let favoritos = [];
@@ -30,8 +30,52 @@ async function cargarFavoritos() {
     }
 
     const resultado = await respuesta.json();
-    favoritos = resultado.favoritos;
+    favoritos.push(...resultado.favoritos.map(Number));
     sesionIniciada = true;
+}
+
+async function cargarDestacado() {
+
+    estadoDestacado.textContent = "Cargando juego destacado…";
+    estadoDestacado.classList.add("estado-carga");
+
+    try {
+        const juego = await obtenerJuegos("api/juegos.php?destacado=1");
+
+        destacado.querySelector("[data-campo='imagen']").src = juego.imagen;
+        destacado.querySelector("[data-campo='imagen']").alt = `Portada de ${juego.nombre}`;
+
+        destacado.querySelector("[data-campo='titulo']").textContent = juego.nombre;
+
+        destacado.querySelector("[data-campo='precio']").textContent =
+            `$${juego.precio.toFixed(2)} MXN`;
+
+        destacado.querySelector("[data-campo='enlace']").href =
+            `pages/game.html?id=${juego.id}`;
+
+        const etiquetas = destacado.querySelector("[data-campo='categorias']");
+
+        juego.categorias.forEach((categoria) => {
+            const li = document.createElement("li");
+            const enlace = document.createElement("a");
+
+            enlace.href = `pages/category.html?id=${categoria.id}`;
+            enlace.textContent = categoria.nombre;
+
+            li.append(enlace);
+            etiquetas.append(li);
+        });
+
+        estadoDestacado.textContent = "";
+        estadoDestacado.classList.remove("estado-carga");
+        estadoDestacado.hidden = true;
+
+    } catch (err) {
+        console.error(err);
+        destacado.hidden = true;
+        estadoDestacado.classList.remove("estado-carga");
+        estadoDestacado.textContent = "No hay un juego destacado disponible.";
+    }
 }
 
 async function cargarCatalogo() {
@@ -57,59 +101,7 @@ async function cargarCatalogo() {
     }
 }
 
-// Un solo listener en el contenedor
-catalogo.addEventListener("click", async (e) => {
-    const boton = e.target.closest("[data-accion='favorito']");
-    if (!boton) return;
+activarFavoritos(catalogo, favoritos, () => sesionIniciada, API_FAVORITOS);
 
-    if (!sesionIniciada) {
-        alertaError("Inicia sesión para agregar juegos a favoritos.");
-        return;
-    }
-
-    const tarjeta = boton.closest(".juego");
-    const id = Number(tarjeta.dataset.id);
-    const nombre = tarjeta.querySelector("h3").textContent;
-    const i = favoritos.indexOf(id);
-
-    try {
-        if (i === -1) {
-            const respuesta = await fetch(API_FAVORITOS, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ juego_id: id })
-            });
-
-            if (!respuesta.ok) {
-                throw new Error("No se pudo agregar el favorito");
-            }
-
-            favoritos.push(id);
-            actualizarCorazon(boton, true);
-            alertaFavoritoAgregado(nombre);
-
-        } else {
-            const confirmado = await confirmarQuitarFavorito(nombre);
-            if (!confirmado) return;
-
-            const respuesta = await fetch(API_FAVORITOS, {
-                method: "DELETE",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ juego_id: id })
-            });
-
-            if (!respuesta.ok) {
-                throw new Error("No se pudo eliminar el favorito");
-            }
-
-            favoritos.splice(i, 1);
-            actualizarCorazon(boton, false);
-        }
-
-    } catch (err) {
-        console.error(err);
-        alertaError("No pudimos actualizar tus favoritos. Inténtalo de nuevo.");
-    }
-});
-
+cargarDestacado();
 cargarCatalogo();

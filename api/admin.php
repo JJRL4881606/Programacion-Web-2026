@@ -1,3 +1,4 @@
+
 <?php
 require_once __DIR__ . '/helpers.php';
 require_once __DIR__ . '/db.php';
@@ -12,132 +13,333 @@ if (($_SESSION['usuario']['role'] ?? 'user') !== 'admin') {
     responder(403, ['error' => 'Acceso denegado: se requiere rol de administrador']);
 }
 
-$pdo = conectar();
 $metodo = $_SERVER['REQUEST_METHOD'];
 
 try {
-    // 1. LISTAR DATOS DEL PANEL (Vista vw_catalogo_juegos + Bitácora Trigger audit_games)
+    $pdo = conectar();
+
+    // LISTAR DATOS DEL PANEL O CONSULTAR UN JUEGO
     if ($metodo === 'GET') {
-        $juegos = $pdo->query("SELECT * FROM vw_catalogo_juegos ORDER BY id DESC")->fetchAll();
-        $categorias = $pdo->query("SELECT id, name FROM categories ORDER BY name ASC")->fetchAll();
-        $auditoria = $pdo->query("
-            SELECT id, game_id, title, old_price, new_price, old_discount, new_discount, changed_at
-            FROM audit_games
-            ORDER BY changed_at DESC
-            LIMIT 25
+
+        // Consultar un juego para editarlo
+        if (isset($_GET['id'])) {
+            $id = (int) $_GET['id'];
+
+            if ($id <= 0) {
+                responder(400, ['error' => 'ID inválido']);
+            }
+
+            $stmt = $pdo->prepare("
+                SELECT *
+                FROM games
+                WHERE id = :id
+            ");
+            $stmt->execute([':id' => $id]);
+            $juego = $stmt->fetch();
+
+            if (!$juego) {
+                responder(404, ['error' => 'No se encontró el juego']);
+            }
+
+            $stmt = $pdo->prepare("
+                SELECT category_id
+                FROM game_categories
+                WHERE game_id = :id
+            ");
+            $stmt->execute([':id' => $id]);
+            $juego['category_ids'] = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+
+            $stmt = $pdo->prepare("
+                SELECT platform_id
+                FROM game_platforms
+                WHERE game_id = :id
+            ");
+            $stmt->execute([':id' => $id]);
+            $juego['platform_ids'] = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+
+            responder(200, ['juego' => $juego]);
+        }
+
+        // Consultar catálogo
+        $juegos = $pdo->query("
+            SELECT
+                g.*,
+                COALESCE((
+                    SELECT GROUP_CONCAT(c.name ORDER BY c.name SEPARATOR ', ')
+                    FROM game_categories gc
+                    INNER JOIN categories c ON gc.category_id = c.id
+                    WHERE gc.game_id = g.id
+                ), 'Sin categoría') AS categories,
+                COALESCE((
+                    SELECT GROUP_CONCAT(p.name ORDER BY p.name SEPARATOR ', ')
+                    FROM game_platforms gp
+                    INNER JOIN platforms p ON gp.platform_id = p.id
+                    WHERE gp.game_id = g.id
+                ), 'Sin plataforma') AS platforms
+            FROM games g
+            ORDER BY g.id DESC
+        ")->fetchAll();
+
+        $categorias = $pdo->query("
+            SELECT id, name
+            FROM categories
+            ORDER BY name ASC
+        ")->fetchAll();
+
+        $plataformas = $pdo->query("
+            SELECT id, name
+            FROM platforms
+            ORDER BY name ASC
         ")->fetchAll();
 
         responder(200, [
             'juegos' => $juegos,
             'categorias' => $categorias,
-            'auditoria' => $auditoria
+            'plataformas' => $plataformas
         ]);
     }
 
     $datos = leerJson();
 
-    // 2. CREAR JUEGO O EJECUTAR PRUEBA DDL (Mínimo Privilegio)
+    // CREAR JUEGO O EJECUTAR PRUEBA DDL
     if ($metodo === 'POST') {
-        // Prueba en vivo para sustentación: intentar comando DDL prohibido con gamezone_app
-        if (($datos['accion'] ?? '') === 'test_ddl') {
-            try {
-                $pdo->exec("CREATE TABLE prueba_ddl_bloqueada (id INT)");
-                responder(200, [
-                    'bloqueado' => false,
-                    'mensaje' => 'ADVERTENCIA: El usuario actual sí tiene permisos DDL (revisa config.php).'
-                ]);
-            } catch (PDOException $ddlEx) {
-                responder(200, [
-                    'bloqueado' => true,
-                    'mensaje' => 'Bloqueo confirmado por MySQL: ' . $ddlEx->getMessage()
-                ]);
-            }
-        }
 
         $titulo = trim($datos['title'] ?? '');
         $descripcion = trim($datos['description'] ?? '');
-        $precio = (float) ($datos['price'] ?? -1);
-        $descuento = (int) ($datos['discount_percent'] ?? 0);
-        $imagen = trim($datos['cover_image'] ?? 'assets/img/logo.webp');
-        $fecha = $datos['release_date'] ?: null;
+        $precio = $datos['price'] ?? -1;
+        $imagen = trim($datos['cover_image'] ?? '');
+        $fecha = $datos['release_date'] ?? null;
         $desarrollador = trim($datos['developer'] ?? '');
         $destacado = !empty($datos['destacado']) ? 1 : 0;
+        $singlePlayer = !empty($datos['single_player']) ? 1 : 0;
+        $multiplayer = !empty($datos['multiplayer']) ? 1 : 0;
         $categoriasIds = $datos['categories'] ?? [];
+        $plataformasIds = $datos['platforms'] ?? [];
 
-        if ($titulo === '' || $precio < 0 || $descuento < 0 || $descuento > 100) {
-            responder(422, ['error' => 'Verifica el título, precio y descuento (0-100).']);
+        if (
+            $titulo === '' ||
+            $desarrollador === '' ||
+            $descripcion === '' ||
+            $imagen === '' ||
+            !is_numeric($precio) ||
+            (float) $precio <= 0 ||
+            !is_array($categoriasIds) ||
+            count($categoriasIds) === 0 ||
+            !is_array($plataformasIds) ||
+            count($plataformasIds) === 0 ||
+            (!$singlePlayer && !$multiplayer)
+        ) {
+            responder(422, ['error' => 'Verifica los datos del videojuego.']);
+        }
+
+        if (empty($fecha)) {
+            responder(422, ['error' => 'La fecha de lanzamiento es obligatoria.']);
+        }
+
+        if ($fecha !== null && $fecha !== '') {
+            $fechaValida = DateTime::createFromFormat('!Y-m-d', $fecha);
+
+            if (!$fechaValida || $fechaValida->format('Y-m-d') !== $fecha) {
+                responder(422, ['error' => 'La fecha de lanzamiento no es válida.']);
+            }
+        } else {
+            $fecha = null;
         }
 
         $pdo->beginTransaction();
 
         $stmt = $pdo->prepare("
-            INSERT INTO games (title, description, price, discount_percent, cover_image, release_date, developer, destacado)
-            VALUES (:title, :description, :price, :discount_percent, :cover_image, :release_date, :developer, :destacado)
+            INSERT INTO games (
+                title, description, price, cover_image,
+                release_date, developer, destacado,
+                single_player, multiplayer
+            )
+            VALUES (
+                :title, :description, :price, :cover_image,
+                :release_date, :developer, :destacado,
+                :single_player, :multiplayer
+            )
         ");
+
         $stmt->execute([
             ':title' => $titulo,
             ':description' => $descripcion,
             ':price' => $precio,
-            ':discount_percent' => $descuento,
             ':cover_image' => $imagen,
             ':release_date' => $fecha,
             ':developer' => $desarrollador,
-            ':destacado' => $destacado
+            ':destacado' => $destacado,
+            ':single_player' => $singlePlayer,
+            ':multiplayer' => $multiplayer
         ]);
 
         $nuevoId = (int) $pdo->lastInsertId();
 
-        if (is_array($categoriasIds) && count($categoriasIds) > 0) {
-            $stmtCat = $pdo->prepare("INSERT INTO game_categories (game_id, category_id) VALUES (:gid, :cid)");
-            foreach ($categoriasIds as $catId) {
-                $stmtCat->execute([':gid' => $nuevoId, ':cid' => (int) $catId]);
-            }
+        $stmtCat = $pdo->prepare("
+            INSERT INTO game_categories (game_id, category_id)
+            VALUES (:gid, :cid)
+        ");
+
+        foreach (array_unique($categoriasIds) as $catId) {
+            $stmtCat->execute([
+                ':gid' => $nuevoId,
+                ':cid' => (int) $catId
+            ]);
+        }
+
+        $stmtPlat = $pdo->prepare("
+            INSERT INTO game_platforms (game_id, platform_id)
+            VALUES (:gid, :pid)
+        ");
+
+        foreach (array_unique($plataformasIds) as $platId) {
+            $stmtPlat->execute([
+                ':gid' => $nuevoId,
+                ':pid' => (int) $platId
+            ]);
         }
 
         $pdo->commit();
-        responder(201, ['mensaje' => 'Juego registrado correctamente', 'id' => $nuevoId]);
+
+        responder(201, [
+            'mensaje' => 'Juego registrado correctamente',
+            'id' => $nuevoId
+        ]);
     }
 
-    // 3. ACTUALIZAR PRECIO / DESCUENTO / DATOS (Dispara TRIGGER trg_auditoria_juegos)
+    // ACTUALIZAR JUEGO
     if ($metodo === 'PUT') {
         $id = (int) ($datos['id'] ?? 0);
         $titulo = trim($datos['title'] ?? '');
-        $precio = (float) ($datos['price'] ?? -1);
-        $descuento = (int) ($datos['discount_percent'] ?? 0);
+        $descripcion = trim($datos['description'] ?? '');
+        $precio = $datos['price'] ?? -1;
+        $imagen = trim($datos['cover_image'] ?? '');
+        $fecha = $datos['release_date'] ?? null;
+        $desarrollador = trim($datos['developer'] ?? '');
         $destacado = !empty($datos['destacado']) ? 1 : 0;
+        $singlePlayer = !empty($datos['single_player']) ? 1 : 0;
+        $multiplayer = !empty($datos['multiplayer']) ? 1 : 0;
+        $categoriasIds = $datos['categories'] ?? [];
+        $plataformasIds = $datos['platforms'] ?? [];
 
-        if ($id <= 0 || $titulo === '' || $precio < 0 || $descuento < 0 || $descuento > 100) {
+        if (
+            $id <= 0 ||
+            $titulo === '' ||
+            $desarrollador === '' ||
+            $descripcion === '' ||
+            $imagen === '' ||
+            !is_numeric($precio) ||
+            (float) $precio <= 0 ||
+            !is_array($categoriasIds) ||
+            count($categoriasIds) === 0 ||
+            !is_array($plataformasIds) ||
+            count($plataformasIds) === 0 ||
+            (!$singlePlayer && !$multiplayer)
+        ) {
             responder(422, ['error' => 'Datos inválidos para actualizar el juego.']);
         }
+
+        if (empty($fecha)) {
+            responder(422, ['error' => 'La fecha de lanzamiento es obligatoria.']);
+        }
+
+        if ($fecha !== null && $fecha !== '') {
+            $fechaValida = DateTime::createFromFormat('!Y-m-d', $fecha);
+
+            if (!$fechaValida || $fechaValida->format('Y-m-d') !== $fecha) {
+                responder(422, ['error' => 'La fecha de lanzamiento no es válida.']);
+            }
+        } else {
+            $fecha = null;
+        }
+
+        $stmt = $pdo->prepare("SELECT id FROM games WHERE id = :id");
+        $stmt->execute([':id' => $id]);
+
+        if (!$stmt->fetch()) {
+            responder(404, ['error' => 'No se encontró el juego.']);
+        }
+
+        $pdo->beginTransaction();
 
         $stmt = $pdo->prepare("
             UPDATE games
             SET title = :title,
+                description = :description,
                 price = :price,
-                discount_percent = :discount_percent,
-                destacado = :destacado
+                cover_image = :cover_image,
+                release_date = :release_date,
+                developer = :developer,
+                destacado = :destacado,
+                single_player = :single_player,
+                multiplayer = :multiplayer
             WHERE id = :id
         ");
+
         $stmt->execute([
             ':title' => $titulo,
+            ':description' => $descripcion,
             ':price' => $precio,
-            ':discount_percent' => $descuento,
+            ':cover_image' => $imagen,
+            ':release_date' => $fecha,
+            ':developer' => $desarrollador,
             ':destacado' => $destacado,
+            ':single_player' => $singlePlayer,
+            ':multiplayer' => $multiplayer,
             ':id' => $id
         ]);
 
-        responder(200, ['mensaje' => 'Juego actualizado. Si cambió el precio o descuento, el Trigger lo registró en bitácora.']);
+        // Actualizar categorías
+        $stmt = $pdo->prepare("DELETE FROM game_categories WHERE game_id = :id");
+        $stmt->execute([':id' => $id]);
+
+        $stmtCat = $pdo->prepare("
+            INSERT INTO game_categories (game_id, category_id)
+            VALUES (:gid, :cid)
+        ");
+
+        foreach (array_unique($categoriasIds) as $catId) {
+            $stmtCat->execute([
+                ':gid' => $id,
+                ':cid' => (int) $catId
+            ]);
+        }
+
+        // Actualizar plataformas
+        $stmt = $pdo->prepare("DELETE FROM game_platforms WHERE game_id = :id");
+        $stmt->execute([':id' => $id]);
+
+        $stmtPlat = $pdo->prepare("
+            INSERT INTO game_platforms (game_id, platform_id)
+            VALUES (:gid, :pid)
+        ");
+
+        foreach (array_unique($plataformasIds) as $platId) {
+            $stmtPlat->execute([
+                ':gid' => $id,
+                ':pid' => (int) $platId
+            ]);
+        }
+
+        $pdo->commit();
+
+        responder(200, ['mensaje' => 'Juego actualizado correctamente.']);
     }
 
-    // 4. ELIMINAR JUEGO
+    // ELIMINAR JUEGO
     if ($metodo === 'DELETE') {
         $id = (int) ($datos['id'] ?? 0);
+
         if ($id <= 0) {
             responder(400, ['error' => 'ID inválido']);
         }
 
         $stmt = $pdo->prepare("DELETE FROM games WHERE id = :id");
         $stmt->execute([':id' => $id]);
+
+        if ($stmt->rowCount() === 0) {
+            responder(404, ['error' => 'No se encontró el juego.']);
+        }
 
         responder(200, ['mensaje' => 'Juego eliminado del catálogo']);
     }
@@ -149,9 +351,15 @@ try {
     if ($pdo->inTransaction()) {
         $pdo->rollBack();
     }
-    // Código 23000: restricción de llave foránea (ej. juego con órdenes históricas)
+
     if ($e->getCode() === '23000') {
-        responder(409, ['error' => 'No se puede eliminar este juego porque tiene compras registradas en el historial.']);
+        responder(409, [
+            'error' => 'No se pudo completar la operación. Verifica las relaciones del juego o si tiene compras registradas.'
+        ]);
     }
-    responder(500, ['error' => 'Error de base de datos: ' . $e->getMessage()]);
+
+    error_log($e->getMessage());
+    responder(500, [
+        'error' => 'Ocurrió un error al procesar la solicitud. Inténtalo de nuevo.'
+    ]);
 }
