@@ -203,6 +203,26 @@ formNuevo.addEventListener("submit", async (e) => {
     }
 
     try {
+        // Subir la imagen si se seleccionó una nueva
+        if (archivoImagen && archivoImagen.size > 0) {
+            const fdImagen = new FormData();
+            fdImagen.append("cover_image", archivoImagen);
+
+            const resImagen = await fetch(API_SUBIR_IMAGEN, {
+                method: "POST",
+                body: fdImagen
+            });
+
+            const dataImagen = await resImagen.json();
+
+            if (!resImagen.ok) {
+                throw new Error(dataImagen.error || "No se pudo subir la imagen");
+            }
+
+            payload.cover_image = dataImagen.ruta;
+        }
+
+        // Guardar los datos del juego
         const res = await fetch(API_ADMIN, {
             method: juegoEditando !== null ? "PUT" : "POST",
             headers: { "Content-Type": "application/json" },
