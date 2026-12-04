@@ -29,7 +29,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@600;700&family=Roboto:wght@400;700&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="../css/styles.css"
+    <link rel="stylesheet" href="../css/styles.css">
 </head>
 
 <body>
@@ -91,8 +91,8 @@
 
         <div class="perfil__layout">
             <div class="perfil__lateral">
-                <section class="tarjeta">
-                    <h2>Datos de mi cuenta</h2>
+                <section class="tarjeta" aria-labelledby="titulo-datos-cuenta">
+                    <h2 id="titulo-datos-cuenta">Datos de mi cuenta</h2>
 
                     <div class="perfil__cuenta">
                         <div class="perfil__texto">
@@ -108,16 +108,16 @@
             </div>
 
             <div class="perfil__contenido">
-                <a class="perfil__acceso tarjeta" href="library.html">
+                <a class="perfil__acceso tarjeta" href="library.html" aria-labelledby="titulo-biblioteca">
                     <div>
-                        <h2>Mi biblioteca</h2>
+                        <h2 id="titulo-biblioteca">Mi biblioteca</h2>
                         <p>Consulta todos los juegos que has adquirido.</p>
                     </div>
                 </a>
 
-                <a class="perfil__acceso tarjeta" href="favorites.html">
+                <a class="perfil__acceso tarjeta" href="favorites.html" aria-labelledby="titulo-favoritos">
                     <div>
-                        <h2>Mis favoritos</h2>
+                        <h2 id="titulo-favoritos">Mis favoritos</h2>
                         <p>Encuentra los juegos que has guardado.</p>
                     </div>
                 </a>

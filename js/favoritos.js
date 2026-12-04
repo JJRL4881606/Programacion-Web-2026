@@ -30,14 +30,23 @@ async function cargarFavoritos() {
         }
 
         const resultado = await respuesta.json();
-        favoritos = resultado.favoritos;
+
+        if (!Array.isArray(resultado.favoritos)) {
+            throw new Error("La respuesta de favoritos no es válida");
+        }
+
+        favoritos = resultado.favoritos.map(Number);
 
         if (!favoritos.length) {
             mostrarEstado("Todavía no tienes juegos en favoritos.");
             return;
         }
-
+        
         juegos = await obtenerJuegos("../api/juegos.php");
+
+        if (!Array.isArray(juegos)) {
+            throw new Error("No se pudo obtener el catálogo de juegos");
+        }
 
         const juegosFavoritos = juegos.filter(
             juego => favoritos.includes(Number(juego.id))

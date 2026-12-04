@@ -1,3 +1,5 @@
+import Swal from "https://cdn.jsdelivr.net/npm/sweetalert2@11/+esm";
+
 // Importar funciones de validación
 import {
     validarNombre,
@@ -17,6 +19,7 @@ import {
 
 // Obtener el formulario
 const formulario = document.getElementById("formRegistro");
+const botonEnviar = formulario.querySelector("button[type='submit']");
 
 // direccion de la api
 const API_URL = "../api/usuarios.php";
@@ -24,11 +27,21 @@ const API_URL = "../api/usuarios.php";
 // Mensaje general del registro
 const mensaje = document.getElementById("mensaje-registro");
 
+const Toast = Swal.mixin({
+    toast: true,
+    position: "top-end",
+    showConfirmButton: false,
+    timer: 1500,
+    timerProgressBar: true
+});
+
 // Escuchar el envío del formulario
 formulario.addEventListener("submit", async function(event) {
 
     // Evitar el envío automático
     event.preventDefault();
+    
+    if (botonEnviar.disabled) return;
 
     // Limpiar errores anteriores
     limpiarErrores();
@@ -99,7 +112,23 @@ formulario.addEventListener("submit", async function(event) {
         terminos: terminos
     };
 
+    botonEnviar.disabled = true;
+
+    let cuentaCreada = false;
+
     try {
+        // Mostrar indicador de carga
+        Swal.fire({
+            title: "Creando tu cuenta...",
+            text: "Espera un momento.",
+            allowOutsideClick: false,
+            allowEscapeKey: false,
+            showConfirmButton: false,
+            didOpen: () => {
+                Swal.showLoading();
+            }
+        });
+
         // Registrar usuario
         const respuesta = await fetch(API_URL, {
             method: "POST",
@@ -112,6 +141,10 @@ formulario.addEventListener("submit", async function(event) {
         const resultado = await respuesta.json();
 
         if (!respuesta.ok) {
+            Swal.close();
+
+            botonEnviar.disabled = false;
+
             if (resultado.campos) {
                 if (resultado.campos.nombre) {
                     mostrarError("error-nombre", resultado.campos.nombre);
@@ -124,14 +157,17 @@ formulario.addEventListener("submit", async function(event) {
                 return;
             }
 
-            mensaje.textContent = respuesta.status >= 500
-                ? "Algo salió mal de nuestro lado. Inténtalo de nuevo en un momento."
-                : resultado.error || "No pudimos completar el registro.";
+            await Toast.fire({
+                icon: "error",
+                title: respuesta.status >= 500
+                    ? "Error en el servidor"
+                    : resultado.error || "No pudimos completar el registro."
+            });
 
-            mensaje.classList.add("mensaje-error");
-            mensaje.hidden = false;
             return;
         }
+
+        cuentaCreada = true;
 
         // Iniciar sesión automáticamente
         const respuestaLogin = await fetch("../api/auth.php", {
@@ -146,22 +182,59 @@ formulario.addEventListener("submit", async function(event) {
         });
 
         const resultadoLogin = await respuestaLogin.json();
-
+        
         if (!respuestaLogin.ok) {
-            mensaje.textContent = "Tu cuenta se creó correctamente, pero no pudimos iniciar tu sesión. Intenta iniciar sesión.";
-            mensaje.classList.add("mensaje-exito");
-            mensaje.hidden = false;
+            botonEnviar.disabled = false;
+
+            await Toast.fire({
+                icon: "success",
+                title: "¡Cuenta creada correctamente!",
+                text: "Inicia sesión para continuar."
+            });
+
             return;
         }
 
-        // Redirigir al perfil
+        Swal.close();
+
+        if (!respuestaLogin.ok) {
+            await Toast.fire({
+                icon: "success",
+                title: "¡Cuenta creada correctamente!",
+                text: "Inicia sesión para continuar."
+            });
+
+            return;
+        }
+
+        // Notificar éxito y redirigir
+        await Toast.fire({
+            icon: "success",
+            title: "¡Registro exitoso!",
+            text: "Bienvenido a GameZone."
+        });
+
         window.location.href = "profile.html";
 
     } catch (error) {
         console.error("Error en el registro:", error);
 
-        mensaje.textContent = "No pudimos completar el registro. Inténtalo de nuevo más tarde.";
-        mensaje.classList.add("mensaje-error");
-        mensaje.hidden = false;
+        Swal.close();
+
+        botonEnviar.disabled = false;
+
+        if (cuentaCreada) {
+            await Toast.fire({
+                icon: "success",
+                title: "¡Cuenta creada!",
+                text: "No pudimos iniciar tu sesión. Inténtalo desde el inicio de sesión."
+            });
+        } else {
+            await Toast.fire({
+                icon: "error",
+                title: "No pudimos completar el registro",
+                text: "Comprueba tu conexión e inténtalo de nuevo."
+            });
+        }
     }
 });

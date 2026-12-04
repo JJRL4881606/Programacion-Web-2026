@@ -29,7 +29,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@600;700&family=Roboto:wght@400;700&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="../css/styles.css"
+    <link rel="stylesheet" href="../css/styles.css">
 </head>
 
 <body>
@@ -97,22 +97,27 @@
 
                 <p>
                     <label for="correo">Correo electrónico <span aria-hidden="true">*</span></label><br>
-                    <input type="email" id="correo" name="correo" autocomplete="email" required>
+                    <input type="email" id="correo" name="correo" autocomplete="email" required aria-describedby="error-correo">
                     <span class="error" id="error-correo"></span>
                 </p>
 
                 <p>
                     <label for="password">Contraseña <span aria-hidden="true">*</span></label><br>
-                    <input type="password" id="password" name="password" autocomplete="current-password" required>
+                    <input type="password" id="password" name="password" autocomplete="current-password" required aria-describedby="error-contrasenia">
                     <span class="error" id="error-contrasenia"></span>
                 </p>
             </fieldset>
 
             <p id="mensaje-login" class="mensaje-formulario" role="alert" hidden></p>
 
-            <button type="submit" class="boton">Iniciar sesión</button>
+            <div class="formulario__acciones">
+                <a href="../index.html" class="boton boton--secundario">Cancelar</a>
+                <button type="submit" class="boton">Iniciar sesión</button>
+            </div>
 
-            <p>¿No tienes cuenta? <a href="register.html">Regístrate aquí</a>.</p>
+            <p class="formulario__registro">
+                ¿No tienes cuenta? <a href="register.html">Regístrate aquí</a>.
+            </p>
         </form>
     </main>
       

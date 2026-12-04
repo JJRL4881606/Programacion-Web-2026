@@ -5,6 +5,22 @@ const btnMenu = document.querySelector("#btn-menu");
 const menu = document.querySelector("#menu");
 const fondoMenu = document.querySelector("#fondo-menu");
 
+function marcarPaginaActual() {
+    const paginaActual = window.location.pathname.endsWith("/")
+        ? window.location.pathname + "index.html"
+        : window.location.pathname;
+
+    menu.querySelectorAll("a[href]").forEach(enlace => {
+        const rutaEnlace = new URL(enlace.getAttribute("href"), window.location.href).pathname;
+
+        if (rutaEnlace === paginaActual) {
+            enlace.setAttribute("aria-current", "page");
+        }
+    });
+}
+
+marcarPaginaActual();
+
 function abrirMenu() {
     menu.classList.add("abierto");
     fondoMenu.hidden = false;
@@ -75,8 +91,14 @@ async function actualizarSesion() {
                         Hola, <span id="nombre-saludo"></span>!
                     </button>
                     <div class="cuenta-menu__opciones" id="opciones-cuenta" hidden>
-                        <a href="${ruta}profile.html">Mi cuenta</a>
-                        <button type="button" id="btn-cerrar-sesion">Cerrar sesión</button>
+                        <a href="${ruta}profile.html">
+                            <img class="icono-header" src="${assets}assets/icons/icon-user.webp" alt="">
+                            Mi cuenta
+                        </a>
+                        <button type="button" id="btn-cerrar-sesion">
+                            <img class="icono-header" src="${assets}assets/icons/icon-logout.webp" alt="">
+                            Cerrar sesión
+                        </button>
                     </div>
                 </div>
             `);
@@ -127,18 +149,26 @@ async function actualizarSesion() {
                 menuPrincipal.insertAdjacentHTML("beforeend", `
                     <a href="${ruta}admin.html">⚙ Admin</a>
                 `);
+
+                marcarPaginaActual();
             }
 
         } else {
             navCuenta.insertAdjacentHTML("afterbegin", `
-                <a class="btn-header" href="${ruta}login.html">Iniciar sesión</a>
+                <a class="btn-header" href="${ruta}login.html">
+                    <img class="icono-header" src="${assets}assets/icons/icon-login.webp" alt="">
+                    Iniciar sesión
+                </a>
             `);
         }
 
     } catch (error) {
         console.error("Error al consultar la sesión:", error);
         navCuenta.insertAdjacentHTML("afterbegin", `
-            <a class="btn-header" href="${ruta}login.html">Iniciar sesión</a>
+            <a class="btn-header" href="${ruta}login.html">
+                <img class="icono-header" src="${assets}assets/icons/icon-login.webp" alt="">
+                Iniciar sesión
+            </a>
         `);
     }
 }

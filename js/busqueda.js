@@ -1,7 +1,5 @@
-
 import { obtenerJuegos } from "./api.js";
-import { renderJuegos } from "./ui.js";
-import { activarFavoritos } from "./ui.js";
+import { renderJuegos, activarFavoritos } from "./ui.js";
 
 const resultados = document.querySelector("#resultados");
 const estado = document.querySelector("#estado-busqueda");
@@ -24,6 +22,9 @@ async function cargarBusqueda() {
     buscador.value = busqueda;
     resultados.replaceChildren();
 
+    favoritos = [];
+    sesionIniciada = false;
+
     if (!busqueda) {
         mostrarEstado("Escribe el nombre de un juego para buscar.");
         return;
@@ -32,17 +33,32 @@ async function cargarBusqueda() {
     mostrarEstado("Buscando juegos…", true);
 
     try {
-        const respuestaFavoritos = await fetch(API_FAVORITOS);
-
-        if (respuestaFavoritos.ok) {
-            const resultado = await respuestaFavoritos.json();
-            favoritos.push(...resultado.favoritos.map(Number));
-            sesionIniciada = true;
-        }
-
         const juegos = await obtenerJuegos(
             `../api/juegos.php?buscar=${encodeURIComponent(busqueda)}`
         );
+
+        if (!Array.isArray(juegos)) {
+            throw new Error("La respuesta de juegos no es válida");
+        }
+
+        try {
+            const respuestaSesion = await fetch("../api/auth.php");
+            sesionIniciada = respuestaSesion.ok;
+
+            if (sesionIniciada) {
+                const respuestaFavoritos = await fetch(API_FAVORITOS);
+
+                if (respuestaFavoritos.ok) {
+                    const resultado = await respuestaFavoritos.json();
+
+                    if (Array.isArray(resultado.favoritos)) {
+                        favoritos = resultado.favoritos.map(Number);
+                    }
+                }
+            }
+        } catch (error) {
+            console.error("No se pudieron cargar los favoritos:", error);
+        }
 
         if (!juegos.length) {
             mostrarEstado("No encontramos juegos con ese nombre.");

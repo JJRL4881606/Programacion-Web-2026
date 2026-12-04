@@ -95,13 +95,17 @@ function pintarJuego(juego) {
         modos.length ? modos.join(" / ") : "No especificado";
 
     // Plataformas
+    const plataformas = Array.isArray(juego.plataformas) ? juego.plataformas : [];
+
     clon.querySelector("[data-campo='plataformas']").textContent =
-        juego.plataformas.length ? juego.plataformas.join(", ") : "No especificadas";
+        plataformas.length ? plataformas.join(", ") : "No especificadas";
 
     // Categorías
     const etiquetas = clon.querySelector("[data-campo='categorias']");
 
-    juego.categorias.forEach((categoria) => {
+    const categorias = Array.isArray(juego.categorias) ? juego.categorias : [];
+
+    categorias.forEach((categoria) => {
         const li = document.createElement("li");
         const enlace = document.createElement("a");
 
@@ -132,9 +136,9 @@ function pintarJuego(juego) {
 async function cargarJuego() {
     const id = new URLSearchParams(window.location.search).get("id");
 
-    if (!id) {
+    if (!id || !/^\d+$/.test(id) || Number(id) < 1) {
         estado.classList.remove("estado-carga");
-        estado.textContent = "No se indicó qué juego mostrar.";
+        estado.textContent = "No se indicó un juego válido.";
         return;
     }
 

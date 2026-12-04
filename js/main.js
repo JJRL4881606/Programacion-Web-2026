@@ -17,45 +17,70 @@ let sesionIniciada = false;
 
 // Obtener los favoritos del usuario
 async function cargarFavoritos() {
-    const respuesta = await fetch(API_FAVORITOS);
+    try {
+        const respuestaSesion = await fetch("api/auth.php");
+        sesionIniciada = respuestaSesion.ok;
 
-    if (respuesta.status === 401) {
-        sesionIniciada = false;
+        if (!sesionIniciada) {
+            favoritos = [];
+            return;
+        }
+
+        const respuesta = await fetch(API_FAVORITOS);
+
+        if (!respuesta.ok) {
+            console.error("No se pudieron cargar los favoritos");
+            favoritos = [];
+            return;
+        }
+
+        const resultado = await respuesta.json();
+
+        if (!Array.isArray(resultado.favoritos)) {
+            throw new Error("La respuesta de favoritos no es válida");
+        }
+
+        favoritos = resultado.favoritos.map(Number);
+
+    } catch (error) {
+        console.error("Error al cargar favoritos:", error);
         favoritos = [];
-        return;
+        sesionIniciada = false;
     }
-
-    if (!respuesta.ok) {
-        throw new Error("No se pudieron cargar los favoritos");
-    }
-
-    const resultado = await respuesta.json();
-    favoritos.push(...resultado.favoritos.map(Number));
-    sesionIniciada = true;
 }
 
 async function cargarDestacado() {
-
+    estadoDestacado.hidden = false;
     estadoDestacado.textContent = "Cargando juego destacado…";
     estadoDestacado.classList.add("estado-carga");
 
     try {
         const juego = await obtenerJuegos("api/juegos.php?destacado=1");
 
-        destacado.querySelector("[data-campo='imagen']").src = juego.imagen;
-        destacado.querySelector("[data-campo='imagen']").alt = `Portada de ${juego.nombre}`;
+        if (!juego || !juego.id || !juego.nombre) {
+            throw new Error("No hay un juego destacado válido");
+        }
+
+        const imagen = destacado.querySelector("[data-campo='imagen']");
+        imagen.src = juego.imagen;
+        imagen.alt = "";
 
         destacado.querySelector("[data-campo='titulo']").textContent = juego.nombre;
 
         destacado.querySelector("[data-campo='precio']").textContent =
-            `$${juego.precio.toFixed(2)} MXN`;
+            `$${Number(juego.precio).toFixed(2)} MXN`;
 
         destacado.querySelector("[data-campo='enlace']").href =
             `pages/game.html?id=${juego.id}`;
 
         const etiquetas = destacado.querySelector("[data-campo='categorias']");
+        etiquetas.replaceChildren();
 
-        juego.categorias.forEach((categoria) => {
+        const categorias = Array.isArray(juego.categorias)
+            ? juego.categorias
+            : [];
+
+        categorias.forEach((categoria) => {
             const li = document.createElement("li");
             const enlace = document.createElement("a");
 
@@ -66,15 +91,18 @@ async function cargarDestacado() {
             etiquetas.append(li);
         });
 
+        destacado.hidden = false;
         estadoDestacado.textContent = "";
         estadoDestacado.classList.remove("estado-carga");
         estadoDestacado.hidden = true;
 
-    } catch (err) {
-        console.error(err);
+    } catch (error) {
+        console.error("Error al cargar el juego destacado:", error);
+
         destacado.hidden = true;
         estadoDestacado.classList.remove("estado-carga");
         estadoDestacado.textContent = "No hay un juego destacado disponible.";
+        estadoDestacado.hidden = false;
     }
 }
 
@@ -85,6 +113,10 @@ async function cargarCatalogo() {
         await cargarFavoritos();
 
         const juegos = await obtenerJuegos("api/juegos.php");
+
+        if (!Array.isArray(juegos)) {
+            throw new Error("La respuesta del catálogo no es válida");
+        }
 
         if (!juegos.length) {
             mostrarEstado("No hay juegos disponibles por ahora.");

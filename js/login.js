@@ -1,10 +1,23 @@
+import Swal from "https://cdn.jsdelivr.net/npm/sweetalert2@11/+esm";
 
 const formulario = document.getElementById("formLogin");
 const API_URL = "../api/auth.php";
 const mensaje = document.getElementById("mensaje-login");
 
+const Toast = Swal.mixin({
+    toast: true,
+    position: "top-end",
+    showConfirmButton: false,
+    timer: 1500,
+    timerProgressBar: true
+});
+
 formulario.addEventListener("submit", async function(event) {
+    const botonEnviar = formulario.querySelector("button[type='submit']");
+
     event.preventDefault();
+
+    if (botonEnviar.disabled) return;
 
     const errorCorreo = document.getElementById("error-correo");
     const errorContrasenia = document.getElementById("error-contrasenia");
@@ -36,9 +49,11 @@ formulario.addEventListener("submit", async function(event) {
     if (password === "") {
         errorContrasenia.textContent = "Ingresa tu contraseña.";
         hayError = true;
-    }
+    } 
 
     if (hayError) return;
+
+    botonEnviar.disabled = true;
 
     const credenciales = {
         correo: correo,
@@ -46,6 +61,18 @@ formulario.addEventListener("submit", async function(event) {
     };
 
     try {
+        // Mostrar indicador de carga
+        Swal.fire({
+            title: "Iniciando sesión...",
+            text: "Espera un momento.",
+            allowOutsideClick: false,
+            allowEscapeKey: false,
+            showConfirmButton: false,
+            didOpen: () => {
+                Swal.showLoading();
+            }
+        });
+
         const respuesta = await fetch(API_URL, {
             method: "POST",
             headers: {
@@ -57,12 +84,29 @@ formulario.addEventListener("submit", async function(event) {
         const resultado = await respuesta.json();
 
         if (!respuesta.ok) {
-            mensaje.textContent = "No pudimos iniciar sesión. Verifica tus datos o crea una cuenta si aún no tienes una.";
-            mensaje.hidden = false;
+            Swal.close();
+
+            botonEnviar.disabled = false;
+
+            await Toast.fire({
+                icon: "error",
+                title: "No pudimos iniciar sesión",
+                text: "Verifica tu correo y contraseña."
+            });
+
             return;
         }
 
-        // redirigir según el rol
+        // Confirmar inicio de sesión
+        Swal.close();
+
+        await Toast.fire({
+            icon: "success",
+            title: "¡Inicio de sesión exitoso!",
+            text: "Bienvenido a GameZone."
+        });
+
+        // Redirigir según el rol
         if (resultado.usuario.role === "admin") {
             window.location.href = "admin.html";
         } else {
@@ -71,7 +115,15 @@ formulario.addEventListener("submit", async function(event) {
 
     } catch (error) {
         console.error("Error al iniciar sesión:", error);
-        mensaje.textContent = "No pudimos conectar con el servidor. Inténtalo de nuevo.";
-        mensaje.hidden = false;
+
+        Swal.close();
+
+        botonEnviar.disabled = false;
+
+        await Toast.fire({
+            icon: "error",
+            title: "Error de conexión",
+            text: "No pudimos conectar con el servidor. Inténtalo de nuevo."
+        });
     }
 });

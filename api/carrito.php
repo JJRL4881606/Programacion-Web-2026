@@ -100,6 +100,12 @@ try {
     if ($metodo === 'PUT') {
         $metodoPago = trim($datos['payment_method'] ?? 'Tarjeta');
 
+        $metodosPermitidos = ['Tarjeta', 'OXXO', 'PayPal'];
+
+        if (!in_array($metodoPago, $metodosPermitidos, true)) {
+            responder(400, ['error' => 'Método de pago inválido']);
+        }
+
         $pdo->beginTransaction();
 
         $stmt = $pdo->prepare("

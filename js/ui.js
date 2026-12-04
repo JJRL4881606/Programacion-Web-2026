@@ -14,6 +14,10 @@ export function mostrarEstado(texto) {
 // Tarjetas
 export function actualizarCorazon(boton, esFavorito) {
     boton.setAttribute("aria-pressed", String(esFavorito));
+    boton.setAttribute(
+        "aria-label",
+        esFavorito ? "Quitar de favoritos" : "Agregar a favoritos"
+    );
     boton.textContent = esFavorito ? "♥" : "♡";
 }
 
@@ -50,7 +54,7 @@ export function renderJuegos(juegos, contenedor, favoritos = []) {
     );
 }
 
-export function renderCatalogo(juegos, favoritos) {
+export function renderCatalogo(juegos, favoritos = []) {
     renderJuegos(juegos, catalogo, favoritos);
 }
 

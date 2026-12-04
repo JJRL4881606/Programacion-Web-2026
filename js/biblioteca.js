@@ -21,6 +21,11 @@ async function cargarBiblioteca() {
         }
 
         const resultado = await respuesta.json();
+
+        if (!Array.isArray(resultado.juegos)) {
+            throw new Error("La respuesta de la biblioteca no es válida");
+        }
+
         const juegos = resultado.juegos;
 
         catalogo.replaceChildren();
@@ -39,7 +44,7 @@ async function cargarBiblioteca() {
 
             enlace.href = `game.html?id=${juego.id}`;
             imagen.src = `../${juego.imagen}`;
-            imagen.alt = juego.nombre;
+            imagen.alt = "";
             nombre.textContent = juego.nombre;
 
             catalogo.appendChild(tarjeta);

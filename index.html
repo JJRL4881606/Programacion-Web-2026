@@ -4,16 +4,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <meta name="description" content="Proyecto de programación web, desarrollo de página web de compras de videojuegos online.">
-    <meta name="author" content="Josué Eleazar Burgos Urías, Marcos Uriel Castro Perales">
+    <meta name="description" content="Descubre y compra videojuegos digitales en GameZone. Explora nuestro catálogo, encuentra tus juegos favoritos y disfruta de nuevas experiencias.">    <meta name="author" content="Josué Eleazar Burgos Urías, Marcos Uriel Castro Perales">
     <meta name="keywords" content="html, proyecto, página web">
 
     <meta property="og:title" content="Inicio - GameZone">
     <meta property="og:description" content="Proyecto de programación web">
     <meta property="og:type" content="website">
-    <meta property="og:url" content="https://jjrl4881606.github.io/Programacion-Web-2026/index.html">
-    <meta property="og:image" content="https://jjrl4881606.github.io/Programacion-Web-2026/assets/img/logo.webp">
+    <meta property="og:url" content="https://game-zone.gamer.gd/">
+    <meta property="og:image" content="https://game-zone.gamer.gd/assets/img/logo.webp">
 
     <meta name="twitter:card" content="summary_large_image">
 
@@ -21,9 +19,9 @@
 
     <title>Inicio - GameZone | Página de compra de videojuegos online</title>
 
-    <link rel="canonical" href="index.html">
+    <link rel="canonical" href="https://game-zone.gamer.gd/">
     <meta name="robots" content="index, follow">
-    <link rel="alternate" hreflang="es" href="index.html">
+    <link rel="alternate" hreflang="es" href="https://game-zone.gamer.gd/">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -90,11 +88,11 @@
         <h1 class="solo-lectores">GameZone: tienda de videojuegos digitales</h1>
 
         <section>
-            <article class="destacado" id="juego-destacado">
+            <article class="destacado" id="juego-destacado" hidden>
                 <span class="destacado__etiqueta">Destacado</span>
 
                 <div class="destacado__cuerpo">
-                    <img class="destacado__imagen" data-campo="imagen" alt="" width="500" height="250">
+                    <img class="destacado__imagen" data-campo="imagen" alt="" width="500" height="250" fetchpriority="high">
 
                     <div class="destacado__texto">
                         <h2 class="destacado__titulo" data-campo="titulo"></h2>
@@ -110,11 +108,11 @@
                     </div>
                 </div>
             </article>
-            <p id="estado-destacado" role="status"></p>
+            <p id="estado-destacado" role="status" aria-live="polite"></p>
         </section>
 
-        <section>
-            <h2>Catálogo de juegos</h2>
+        <section aria-labelledby="titulo-catalogo">
+            <h2 id="titulo-catalogo">Catálogo de juegos</h2>
                 <p id="estado-catalogo" class="estado-carga" role="status">
                     Cargando juegos…
                 </p>

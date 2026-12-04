@@ -29,7 +29,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@600;700&family=Roboto:wght@400;700&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="../css/styles.css"
+    <link rel="stylesheet" href="../css/styles.css">
 </head>
 
 <body>
@@ -97,25 +97,25 @@
 
                 <p>
                     <label for="nombre">Nombre de usuario <span aria-hidden="true">*</span></label><br>
-                    <input type="text" id="nombre" name="nombre" autocomplete="nickname" required>
+                    <input type="text" id="nombre" name="nombre" autocomplete="nickname" required aria-describedby="error-nombre">
                     <span class="error" id="error-nombre"></span>
                 </p>
 
                 <p>
                     <label for="correo">Correo electrónico <span aria-hidden="true">*</span></label><br>
-                    <input type="email" id="correo" name="correo" autocomplete="email" required>
+                    <input type="email" id="correo" name="correo" autocomplete="email" required aria-describedby="error-correo">
                     <span class="error" id="error-correo"></span>
                 </p>
 
                 <p>
                     <label for="nacimiento">Fecha de nacimiento <span aria-hidden="true">*</span></label><br>
-                    <input type="date" id="nacimiento" name="nacimiento" autocomplete="bday" required>
+                    <input type="date" id="nacimiento" name="nacimiento" autocomplete="bday" required aria-describedby="error-nacimiento">
                     <span class="error" id="error-nacimiento"></span>
                 </p>
 
                 <p>
-                    <label for="pais">País</label><br>
-                    <select id="pais" name="pais" autocomplete="country">
+                    <label for="pais">País *</label>
+                    <select id="pais" name="pais" required aria-describedby="error-pais">
                         <option value="">Selecciona un país</option>
                         <option value="MX">México</option>
                         <option value="US">Estados Unidos</option>
@@ -135,8 +135,7 @@
 
                         <option value="XX">Otro</option>
                     </select>
-
-                    <span class="error" id="error-pais"></span>
+                    <span class="error" id="error-pais" aria-live="polite"></span>
                 </p>
             </fieldset>
 
@@ -145,14 +144,14 @@
 
                 <p>
                     <label for="password">Contraseña <span aria-hidden="true">*</span></label><br>
-                    <input type="password" id="password" name="password" autocomplete="new-password" minlength="8" required aria-describedby="password-ayuda">
+                    <input type="password" id="password" name="password" autocomplete="new-password" minlength="8" required aria-describedby="password-ayuda error-contrasenia">
                     <span class="error" id="error-contrasenia"></span>
                     <br><small id="password-ayuda">Debe tener al menos 8 caracteres.</small>
                 </p>
 
                 <p>
                     <label for="password-confirmar">Confirmar contraseña <span aria-hidden="true">*</span></label><br>
-                    <input type="password" id="password-confirmar" name="password-confirmar" autocomplete="new-password" minlength="8" required>
+                    <input type="password" id="password-confirmar" name="password-confirmar" autocomplete="new-password" minlength="8" required aria-describedby="error-confirmar-contrasenia">
                     <span class="error" id="error-confirmar-contrasenia"></span>
                 </p>
             </fieldset>
@@ -172,14 +171,16 @@
             </fieldset>
 
             <p>
-                <input type="checkbox" id="terminos" name="terminos" required>
+                <input type="checkbox" id="terminos" name="terminos" required aria-describedby="error-terminos">
                 <label for="terminos">Acepto los términos y condiciones <span aria-hidden="true">*</span></label>
                 <span class="error" id="error-terminos"></span>
             </p>
-
             <p id="mensaje-registro" class="mensaje-formulario" role="status" aria-live="polite" hidden></p>
 
-            <button type="submit" class="boton">Crear cuenta</button>
+            <div class="formulario__acciones">
+                <a href="../index.html" class="boton boton--secundario">Cancelar</a>
+                <button type="submit" class="boton">Crear cuenta</button>
+            </div>
         </form>
     </main>
 

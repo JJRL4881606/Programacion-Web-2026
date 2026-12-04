@@ -1,3 +1,6 @@
+import Swal from "./lib/sweetalert2.esm.all.js";
+
+import { alertaError } from "./ui.js";
 
 const API_CARRITO = "../api/carrito.php";
 
@@ -35,12 +38,20 @@ async function cargarCarrito() {
 
         estado.hidden = true;
 
-        lista.innerHTML = carrito.map((juego) => `
-            <li>
-                <span>${juego.nombre}</span>
-                <strong>$${Number(juego.precio).toFixed(2)} <span class="moneda">MXN</span></strong>
-            </li>
-        `).join("");
+        lista.replaceChildren();
+
+        carrito.forEach((juego) => {
+            const elemento = document.createElement("li");
+
+            const nombre = document.createElement("span");
+            nombre.textContent = juego.nombre;
+
+            const precio = document.createElement("strong");
+            precio.textContent = `$${Number(juego.precio).toFixed(2)} MXN`;
+
+            elemento.append(nombre, precio);
+            lista.append(elemento);
+        });
 
         total.textContent = `$${totalCompra.toFixed(2)}`;
         btnPagar.disabled = false;
@@ -60,6 +71,17 @@ formulario.addEventListener("submit", async (e) => {
 
     try {
         btnPagar.disabled = true;
+
+        Swal.fire({
+            title: "Procesando compra...",
+            text: "Espera un momento.",
+            allowOutsideClick: false,
+            allowEscapeKey: false,
+            showConfirmButton: false,
+            didOpen: () => {
+                Swal.showLoading();
+            }
+        });
 
         const res = await fetch(API_CARRITO, {
             method: "PUT",
@@ -81,10 +103,13 @@ formulario.addEventListener("submit", async (e) => {
             total: totalCompra
         }));
 
+        Swal.close();
+
         window.location.href = "confirmation.html";
 
     } catch (error) {
         console.error(error);
+        Swal.close();
         alertaError(error.message || "No se pudo completar la compra.");
         btnPagar.disabled = false;
     }
