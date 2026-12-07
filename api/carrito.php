@@ -68,14 +68,22 @@ try {
             responder(409, ['error' => 'Ya tienes este juego en tu biblioteca.']);
         }
 
+
         $stmt = $pdo->prepare("
-            INSERT IGNORE INTO cart_items (user_id, game_id)
+            INSERT INTO cart_items (user_id, game_id)
             VALUES (:user_id, :game_id)
         ");
-        $stmt->execute([
-            ':user_id' => $userId,
-            ':game_id' => $juegoId
-        ]);
+
+        try {
+            $stmt->execute([
+                ':user_id' => $userId,
+                ':game_id' => $juegoId
+            ]);
+        } catch (PDOException $e) {
+            if (($e->errorInfo[1] ?? 0) !== 1062) {
+                throw $e;
+            }
+        }
 
         responder(200, ['mensaje' => 'Juego agregado al carrito']);
     }
@@ -128,7 +136,15 @@ try {
         $pdo->rollBack();
     }
 
+    $sqlState = $e->errorInfo[0] ?? $e->getCode();
+
+    if ($sqlState === '45000') {
+        responder(409, [
+            'error' => 'No se pudo completar la compra. Uno o más juegos ya están en tu biblioteca o el carrito está vacío.'
+        ]);
+    }
+
     responder(500, [
-        'error' => 'Error en el servidor al procesar el carrito'
+        'error' => 'Ocurrió un error al procesar la solicitud.'
     ]);
 }

@@ -163,6 +163,11 @@ try {
 
         $pdo->beginTransaction();
 
+        // si el nuevo juego será destacado, quitar el destacado de los demas
+        if ($destacado === 1) {
+            $pdo->exec("UPDATE games SET destacado = 0");
+        }
+
         $stmt = $pdo->prepare("
             INSERT INTO games (
                 title, description, price, cover_image,
@@ -276,6 +281,11 @@ try {
         }
 
         $pdo->beginTransaction();
+
+        // Si el juego será destacado, quitar el destacado de los demás
+        if ($destacado === 1) {
+            $pdo->exec("UPDATE games SET destacado = 0");
+        }
 
         $stmt = $pdo->prepare("
             UPDATE games

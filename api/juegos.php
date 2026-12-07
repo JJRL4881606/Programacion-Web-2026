@@ -113,12 +113,12 @@ try {
     // Listas de juegos
     if (isset($_GET["categoria"])) {
         $stmt = $pdo->prepare(
-            "SELECT g.id, g.title AS nombre, g.price AS precio,
-                    g.cover_image AS imagen
-             FROM games g
-             JOIN game_categories gc ON gc.game_id = g.id
-             WHERE gc.category_id = :categoria
-             ORDER BY g.id"
+            "SELECT v.id, v.title AS nombre, v.price AS precio,
+                    v.cover_image AS imagen
+            FROM vw_catalogo_juegos v
+            INNER JOIN game_categories gc ON gc.game_id = v.id
+            WHERE gc.category_id = :categoria
+            ORDER BY v.id"
         );
         $stmt->execute(["categoria" => (int) $_GET["categoria"]]);
 
@@ -128,9 +128,9 @@ try {
         $stmt = $pdo->prepare(
             "SELECT id, title AS nombre, price AS precio,
                     cover_image AS imagen
-             FROM games
-             WHERE title LIKE :buscar
-             ORDER BY id"
+            FROM vw_catalogo_juegos
+            WHERE title LIKE :buscar
+            ORDER BY id"
         );
         $stmt->execute(["buscar" => "%$buscar%"]);
     }
@@ -144,6 +144,6 @@ try {
     responder(200, $juegos);
 
 } catch (PDOException $e) {
-    error_log($e->getMessage());
+    error_log("Error en juegos.php: " . $e->getMessage());
     responder(500, ["error" => "Error interno del servidor"]);
 }

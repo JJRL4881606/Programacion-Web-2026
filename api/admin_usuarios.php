@@ -48,7 +48,7 @@ try {
             strlen($username) > 50 ||
             strlen($email) > 100 ||
             !filter_var($email, FILTER_VALIDATE_EMAIL) ||
-            strlen($password) < 8 ||
+            (strlen($password) < 8 || strlen($password) > 72) ||
             !in_array($role, ['user', 'admin'], true)
         ) {
             responder(422, ['error' => 'Verifica el usuario, correo, contraseña y rol.']);
@@ -71,7 +71,7 @@ try {
             responder(422, ['error' => 'El país debe contener exactamente dos letras.']);
         }
 
-        if ($sistema !== '' && !in_array($sistema, ['Windows', 'macOS', 'Linux'], true)) {
+        if ($sistema !== '' && !in_array($sistema, ['Windows', 'MacOS', 'Linux'], true)) {
             responder(422, ['error' => 'El sistema operativo no es válido.']);
         }
 
@@ -121,7 +121,7 @@ try {
             responder(422, ['error' => 'Verifica los datos del usuario.']);
         }
 
-        if ($password !== '' && strlen($password) < 8) {
+        if ($password !== '' && (strlen($password) < 8 || strlen($password) > 72)) {
             responder(422, ['error' => 'La contraseña debe tener al menos 8 caracteres.']);
         }
 
@@ -142,7 +142,7 @@ try {
             responder(422, ['error' => 'El país debe contener exactamente dos letras.']);
         }
 
-        if ($sistema !== '' && !in_array($sistema, ['Windows', 'macOS', 'Linux'], true)) {
+        if ($sistema !== '' && !in_array($sistema, ['Windows', 'MacOS', 'Linux'], true)) {
             responder(422, ['error' => 'El sistema operativo no es válido.']);
         }
 

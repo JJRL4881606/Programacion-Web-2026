@@ -239,7 +239,7 @@
                             <select id="sistema-admin" name="sistema_operativo">
                                 <option value="">No especificado</option>
                                 <option value="Windows">Windows</option>
-                                <option value="macOS">macOS</option>
+                                <option value="MacOS">MacOS</option>
                                 <option value="Linux">Linux</option>
                             </select>
                         </p>
@@ -283,6 +283,79 @@
                     </table>
                 </div>
             </section>
+
+            <!-- CRUD de categorías -->
+            <section class="tarjeta">
+                <h2 id="titulo-formulario-categoria">Registrar categoría</h2>
+
+                <form id="form-categoria-admin" class="formulario">
+                    <p>
+                        <label for="nombre-categoria-admin">Nombre de la categoría *</label>
+                        <input type="text" id="nombre-categoria-admin" name="name"
+                            maxlength="50" required>
+                    </p>
+
+                    <p>
+                        <label for="imagen-categoria-admin">Imagen de la categoría *</label>
+                        <input type="file" id="imagen-categoria-admin" name="image"
+                            accept="image/jpeg,image/png,image/webp" required>
+                        <small id="imagen-actual-categoria"></small>
+                    </p>
+
+                    <img id="vista-previa-categoria"
+                        alt="Vista previa de la imagen de categoría"
+                        hidden style="max-width: 150px; border-radius: 8px;">
+
+                    <button type="submit" class="boton" id="btn-guardar-categoria">
+                        Registrar categoría
+                    </button>
+
+                    <button type="button" class="boton boton--secundario"
+                        id="btn-cancelar-categoria" hidden>
+                        Cancelar edición
+                    </button>
+                </form>
+            </section>
+
+            <section class="tarjeta">
+                <h2>Categorías registradas</h2>
+
+                <div class="tabla-contenedor">
+                    <table class="tabla-admin">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Imagen</th>
+                                <th>Nombre</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-categorias"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Consulta de compras -->
+            <section class="tarjeta">
+                <h2>Compras registradas</h2>
+
+                <div class="tabla-contenedor">
+                    <table class="tabla-admin">
+                        <thead>
+                            <tr>
+                                <th>ID de compra</th>
+                                <th>Usuario</th>
+                                <th>Correo</th>
+                                <th>Fecha</th>
+                                <th>Método de pago</th>
+                                <th>Total</th>
+                                <th>Detalles</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-compras"></tbody>
+                    </table>
+                </div>
+            </section>
         </div>
     </main>
 
@@ -308,6 +381,8 @@
     <script type="module" src="../js/script.js"></script>
     <script type="module" src="../js/admin.js"></script>
     <script type="module" src="../js/admin_usuarios.js"></script>
+    <script type="module" src="../js/admin_categorias.js"></script>
+    <script type="module" src="../js/admin_compras.js"></script>
 </body>
 
 </html>

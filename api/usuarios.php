@@ -62,6 +62,18 @@ function validarUsuario(array $d): array
 $metodo = $_SERVER["REQUEST_METHOD"];
 $id = isset($_GET["id"]) ? (int) $_GET["id"] : null;
 
+// Consultar, actualizar y eliminar usuarios requiere permisos de administrador.
+if (in_array($metodo, ["GET", "PUT", "DELETE"], true)) {
+    session_start();
+
+    if (
+        !isset($_SESSION["usuario"]["id"]) ||
+        ($_SESSION["usuario"]["role"] ?? "user") !== "admin"
+    ) {
+        responder(403, ["error" => "Se requiere el rol de administrador"]);
+    }
+}
+
 try {
     $pdo = conectar();
 
@@ -115,8 +127,9 @@ try {
                 responder(422, ["error" => "Completa todos los campos obligatorios"]);
             }
 
-            if (strlen($password) < 8) {
-                responder(422, ["error" => "La contraseña debe tener al menos 8 caracteres"]);
+            //PASSWORD_DEFAULT usa bcrypt que tiene un limite efectivo de 72 bytes
+            if (strlen($password) < 8 || strlen($password) > 72) {
+                responder(422, ["error" => "La contraseña debe tener entre 8 y 72 bytes"]);
             }
 
             if ($password !== $confirmar) {

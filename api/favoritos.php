@@ -41,9 +41,16 @@ if ($metodo === "POST") {
     }
 
     $consulta = $pdo->prepare(
-        "INSERT IGNORE INTO favorites (user_id, game_id) VALUES (?, ?)"
+        "INSERT INTO favorites (user_id, game_id) VALUES (?, ?)"
     );
-    $consulta->execute([$usuarioId, $juegoId]);
+
+    try {
+        $consulta->execute([$usuarioId, $juegoId]);
+    } catch (PDOException $e) {
+        if (($e->errorInfo[1] ?? 0) !== 1062) {
+            throw $e;
+        }
+    }
 
     responder(201, ["mensaje" => "Favorito agregado"]);
 }
