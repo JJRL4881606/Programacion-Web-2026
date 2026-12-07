@@ -10,7 +10,6 @@ const tbodyJuegos = document.querySelector("#tbody-juegos");
 const contenedorCategorias = document.querySelector("#contenedor-categorias");
 const contenedorPlataformas = document.querySelector("#contenedor-plataformas");
 const formNuevo = document.querySelector("#form-nuevo-juego");
-const btnTestDdl = document.querySelector("#btn-test-ddl");
 const tituloFormulario = document.querySelector("#titulo-formulario");
 const btnGuardar = document.querySelector("#btn-guardar-juego");
 const btnCancelar = document.querySelector("#btn-cancelar-edicion");
@@ -310,26 +309,28 @@ tbodyJuegos.addEventListener("click", async (e) => {
 });
 
 // Prueba de mínimo privilegio (DDL bloqueado)
-/*
-btnTestDdl.addEventListener("click", async () => {
-    try {
-        const res = await fetch(API_ADMIN, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ accion: "test_ddl" })
-        });
+const btnTestDdl = document.getElementById("btn-test-ddl");
 
-        const data = await res.json();
+if (btnTestDdl) {
+    btnTestDdl.addEventListener("click", async () => {
+        try {
+            const res = await fetch(API_ADMIN, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ accion: "test_ddl" })
+            });
 
-        Swal.fire({
-            icon: data.bloqueado ? "success" : "warning",
-            title: data.bloqueado ? "Mínimo privilegio activo" : "Permisos excesivos",
-            text: data.mensaje
-        });
+            const data = await res.json();
 
-    } catch (err) {
-        alertaError("No se pudo ejecutar la prueba DDL.");
-    }
-});*/
+            Swal.fire({
+                icon: data.bloqueado ? "success" : "warning",
+                title: data.bloqueado ? "Mínimo privilegio activo" : "Permisos excesivos",
+                text: data.mensaje
+            });
+        } catch (err) {
+            alertaError("No se pudo ejecutar la prueba DDL.");
+        }
+    });
+}
 
 cargarPanel();

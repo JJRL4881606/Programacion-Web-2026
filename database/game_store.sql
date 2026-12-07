@@ -26,6 +26,7 @@ DELIMITER $$
 -- Procedimientos
 --
 CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_procesar_compra` (IN `p_user_id` INT, IN `p_payment_method` VARCHAR(30), OUT `p_order_id` INT)   BEGIN
+
     DECLARE v_total DECIMAL(10,2) DEFAULT 0.00;
     DECLARE v_items INT DEFAULT 0;
 
@@ -331,7 +332,6 @@ INSERT INTO `users` (`id`, `username`, `email`, `password_hash`, `role`, `create
 
 --
 -- Estructura Stand-in para la vista `vw_catalogo_juegos`
--- (Véase abajo para la vista actual)
 --
 CREATE TABLE `vw_catalogo_juegos` (
 `id` int(11)
@@ -507,8 +507,32 @@ ALTER TABLE `orders`
 ALTER TABLE `order_items`
   ADD CONSTRAINT `order_items_ibfk_1` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`),
   ADD CONSTRAINT `order_items_ibfk_2` FOREIGN KEY (`game_id`) REFERENCES `games` (`id`);
+
+CREATE TABLE IF NOT EXISTS `audit_games` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `game_id` int(11) NOT NULL,
+  `accion` varchar(20) NOT NULL,
+  `old_price` decimal(8,2) DEFAULT NULL,
+  `new_price` decimal(8,2) DEFAULT NULL,
+  `changed_at` datetime DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DELIMITER $$
+CREATE TRIGGER `trg_audit_games_update`
+AFTER UPDATE ON `games`
+FOR EACH ROW
+BEGIN
+    IF OLD.price <> NEW.price THEN
+        INSERT INTO audit_games (game_id, accion, old_price, new_price)
+        VALUES (NEW.id, 'UPDATE_PRICE', OLD.price, NEW.price);
+    END IF;
+END$$
+DELIMITER ;
+
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
 /*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
+

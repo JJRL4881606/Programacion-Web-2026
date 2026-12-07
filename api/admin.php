@@ -104,6 +104,21 @@ try {
     // CREAR JUEGO O EJECUTAR PRUEBA DDL
     if ($metodo === 'POST') {
 
+        if (($datos['accion'] ?? '') === 'test_ddl') {
+            try {
+                $pdo->exec("CREATE TABLE prueba_ddl_bloqueada (id INT PRIMARY KEY)");
+                responder(200, [
+                    'bloqueado' => false,
+                    'mensaje' => 'ADVERTENCIA: El usuario actual tiene permisos DDL (CREATE).'
+                ]);
+            } catch (PDOException $e) {
+                responder(200, [
+                    'bloqueado' => true,
+                    'mensaje' => 'Bloqueo confirmado por MySQL: ' . $e->getMessage()
+                ]);
+            }
+        }
+
         $titulo = trim($datos['title'] ?? '');
         $descripcion = trim($datos['description'] ?? '');
         $precio = $datos['price'] ?? -1;

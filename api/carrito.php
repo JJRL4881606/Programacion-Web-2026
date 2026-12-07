@@ -98,75 +98,27 @@ try {
 
     // 4. PROCESAR COMPRA
     if ($metodo === 'PUT') {
-        $metodoPago = trim($datos['payment_method'] ?? 'Tarjeta');
+    $metodoPago = trim($datos['payment_method'] ?? 'Tarjeta');
+    $metodosPermitidos = ['Tarjeta', 'OXXO', 'PayPal'];
 
-        $metodosPermitidos = ['Tarjeta', 'OXXO', 'PayPal'];
-
-        if (!in_array($metodoPago, $metodosPermitidos, true)) {
-            responder(400, ['error' => 'Método de pago inválido']);
-        }
-
-        $pdo->beginTransaction();
-
-        $stmt = $pdo->prepare("
-            SELECT g.id, g.price
-            FROM cart_items ci
-            INNER JOIN games g ON ci.game_id = g.id
-            WHERE ci.user_id = :user_id
-            FOR UPDATE
-        ");
-        $stmt->execute([':user_id' => $userId]);
-        $items = $stmt->fetchAll();
-
-        if (empty($items)) {
-            $pdo->rollBack();
-            responder(400, ['error' => 'Tu carrito está vacío']);
-        }
-
-        $total = 0;
-
-        foreach ($items as $item) {
-            $total += (float) $item['price'];
-        }
-
-        $stmt = $pdo->prepare("
-            INSERT INTO orders (user_id, total, payment_method)
-            VALUES (:user_id, :total, :payment_method)
-        ");
-        $stmt->execute([
-            ':user_id' => $userId,
-            ':total' => $total,
-            ':payment_method' => $metodoPago
-        ]);
-
-        $orderId = (int) $pdo->lastInsertId();
-
-        $stmtDetalle = $pdo->prepare("
-            INSERT INTO order_items (order_id, game_id, price_paid)
-            VALUES (:order_id, :game_id, :price_paid)
-        ");
-
-        foreach ($items as $item) {
-            $stmtDetalle->execute([
-                ':order_id' => $orderId,
-                ':game_id' => $item['id'],
-                ':price_paid' => $item['price']
-            ]);
-        }
-
-        $stmt = $pdo->prepare("
-            DELETE FROM cart_items
-            WHERE user_id = :user_id
-        ");
-        $stmt->execute([':user_id' => $userId]);
-
-        $pdo->commit();
-
-        responder(200, [
-            'mensaje' => 'Compra realizada con éxito',
-            'order_id' => $orderId
-        ]);
+    if (!in_array($metodoPago, $metodosPermitidos, true)) {
+        responder(400, ['error' => 'Método de pago inválido']);
     }
+
+    $stmt = $pdo->prepare("CALL sp_procesar_compra(:user_id, :payment_method, @order_id)");
+    $stmt->execute([
+        ':user_id' => $userId,
+        ':payment_method' => $metodoPago
+    ]);
+    $stmt->closeCursor();
+
+    $orderId = (int) $pdo->query("SELECT @order_id AS id")->fetch()['id'];
+
+    responder(200, [
+        'mensaje' => 'Compra realizada con éxito',
+        'order_id' => $orderId
+    ]);
+}
 
     header('Allow: GET, POST, DELETE, PUT');
     responder(405, ['error' => 'Método no permitido']);
